@@ -9,12 +9,23 @@
  *
  * O doc de cada mês é o link colado no quadro "Doc de <mês>" do calendário.
  *
- * Como instalar (uma vez só, com a conta do Selfcare):
+ * Ele roda de dois jeitos:
+ * - na hora, chamado pelo calendário sempre que um card é criado, editado, arrastado ou excluído;
+ * - sozinho a cada 10 minutos, como garantia.
+ *
+ * Como instalar (uma vez só, com uma conta que veja a planilha e edite os docs):
  * 1. Acesse https://script.google.com e clique em "Novo projeto".
- * 2. Apague o que estiver lá e cole este arquivo inteiro.
+ * 2. Apague o que estiver lá e cole este arquivo inteiro. Salve.
  * 3. Escolha a função "instalar" no menu de cima, clique em "Executar" e autorize o acesso.
  *    Ela já sincroniza uma vez e deixa o programa rodando sozinho a cada 10 minutos.
- * 4. Para sincronizar na hora, escolha a função "sincronizar" e clique em "Executar".
+ * 4. Clique em "Implantar" > "Nova implantação" > engrenagem > "App da Web".
+ *    Executar como: "Eu". Quem pode acessar: "Qualquer pessoa". Clique em "Implantar".
+ * 5. Copie o "URL do app da Web" (termina em /exec) e mande para quem cuida do calendário,
+ *    para ele ser colocado no site. Esse link só manda sincronizar; não dá acesso a nada.
+ * 6. Para sincronizar na hora, à mão, escolha a função "sincronizar" e clique em "Executar".
+ *
+ * Se mudar este código depois, vá em "Implantar" > "Gerenciar implantações" > lápis >
+ * Versão: "Nova versão" > "Implantar". Assim o link continua o mesmo.
  */
 
 const PLANILHA_ID = '1ccXJWkewhmz7a03kX8YXopRA7zSPhZcB3ydm67NaYxM';
@@ -43,14 +54,35 @@ function instalar() {
   sincronizar();
 }
 
-function sincronizar() {
+/** Chamado pelo calendário depois de cada mudança: {"meses": ["2027-01", "2027-03"]} */
+function doPost(e) {
+  let meses = null;
+  try {
+    const dados = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (Array.isArray(dados.meses)) meses = dados.meses;
+  } catch (erro) { /* sem meses: sincroniza todos */ }
+  return ContentService.createTextOutput(sincronizar(meses, 25000));
+}
+
+/** Abrir o link do app da Web no navegador também sincroniza (útil para testar) */
+function doGet(e) {
+  const meses = e && e.parameter && e.parameter.meses ? e.parameter.meses.split(',') : null;
+  return ContentService.createTextOutput(sincronizar(meses, 25000));
+}
+
+/**
+ * meses: lista "AAAA-MM" para atualizar só esses docs (vazio = todos os meses com link).
+ * espera: quanto tempo aguardar se outra sincronização estiver rodando.
+ */
+function sincronizar(meses, espera) {
+  const filtro = Array.isArray(meses) ? meses.filter(m => /^\d{4}-\d{2}$/.test(m)) : null;
   const trava = LockService.getScriptLock();
-  if (!trava.tryLock(1000)) return; // já tem uma sincronização rodando
+  if (!trava.tryLock(typeof espera === 'number' ? espera : 1000)) return 'ocupado'; // já tem uma sincronização rodando
   try {
     const planilha = SpreadsheetApp.openById(PLANILHA_ID);
     const porData = cardsPorData(planilha);
     const docs = linksDosDocs(planilha);
-    Object.keys(docs).forEach(mes => {
+    Object.keys(docs).filter(mes => !filtro || filtro.indexOf(mes) >= 0).forEach(mes => {
       try {
         const alteradas = atualizarDoc(docs[mes], mes.slice(0, 4), porData);
         console.log(`${mes}: ${alteradas} dia(s) atualizado(s)`);
@@ -58,6 +90,7 @@ function sincronizar() {
         console.warn(`${mes}: não consegui abrir ou atualizar o doc (${e.message})`);
       }
     });
+    return 'ok';
   } finally {
     trava.releaseLock();
   }

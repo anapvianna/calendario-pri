@@ -301,6 +301,8 @@
 const SHEET_ID = "1ccXJWkewhmz7a03kX8YXopRA7zSPhZcB3ydm67NaYxM";
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyGX3lPPUAF10CW3VDOTWuUS2UBwFZEsRpW4HRtT0U1zPomHou5pIc2R-O7j3yMBhQy_g/exec";
 const YEAR = 2027;
+// Link do app da Web do programa sincronizar-docs.gs; vazio = os docs só se atualizam a cada 10 minutos
+const DOCS_SYNC_URL = "";
 
 const CATS = {   // c = fundo (pastel clarinho), ci = letra (mesma cor, bem mais escura)
   MI:{label:"Mulheres Inspiradoras", c:"#f6cdc9", ci:"#8a2119"},
@@ -404,6 +406,27 @@ function commit(op) {
   pending.push(op); recompute(); refresh();
   chain = chain.then(saveNext);
 }
+/* ===== atualização dos docs do mês: depois de cada mudança, avisa o programa do Google ===== */
+const docMonths = new Set(); let docTimer;
+function changedMonths(before, after) {
+  const key = e => JSON.stringify([e.date, e.label, e.cat, e.fmt]);
+  const a = new Map(before.map(e => [e.id, e])), b = new Map(after.map(e => [e.id, e])), out = new Set();
+  const add = e => { if (e && /^\d{4}-\d{2}-\d{2}$/.test(e.date)) out.add(e.date.slice(0, 7)); };
+  new Set([...a.keys(), ...b.keys()]).forEach(id => {
+    const x = a.get(id), y = b.get(id);
+    if (!x || !y || key(x) !== key(y)) { add(x); add(y); }
+  });
+  return [...out];
+}
+function scheduleDocSync() {
+  if (!DOCS_SYNC_URL || !docMonths.size) return;
+  clearTimeout(docTimer);
+  docTimer = setTimeout(() => {               // junta várias mudanças seguidas num chamado só
+    const meses = [...docMonths]; docMonths.clear();
+    fetch(DOCS_SYNC_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain"}, body:JSON.stringify({meses})}).catch(() => {});
+  }, 2500);
+}
+
 async function saveNext() {
   const op = pending[0]; if (!op) return;
   setStatus("saving", "salvando…");
@@ -416,6 +439,7 @@ async function saveNext() {
   }
   try {
     await post({action:"replace", events:next});
+    changedMonths(base, next).forEach(m => docMonths.add(m)); scheduleDocSync();
     serverEvents = next; lastSync = Date.now(); pending.shift(); recompute(); refresh();
     if (!pending.length) setStatus("saved", "salvo");
   } catch (e) {
@@ -464,7 +488,7 @@ async function saveDoc() {
   obsMap[key] = url; docEditing = false; $("#doc-input")?.blur(); renderDoc();
   if (url === prev) return;
   setStatus("saving", "salvando…");
-  try { await post({action:"saveObs", mes:key, texto:url}); setStatus("saved", "salvo"); }
+  try { await post({action:"saveObs", mes:key, texto:url}); setStatus("saved", "salvo"); if (url) { docMonths.add(mesKey(cur)); scheduleDocSync(); } }
   catch (e) { obsMap[key] = prev; renderDoc(); setStatus("error", "erro ao salvar o link do doc"); }
 }
 $("#doc-view").addEventListener("click", e => {
