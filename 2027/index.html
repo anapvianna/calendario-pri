@@ -134,7 +134,7 @@
   .cat-row .code { font-size:10.5px; font-weight:800; text-align:center; border-radius:6px; padding:3px 0; background:var(--c); color:var(--ci); }
   .cat-row .nm { font-size:13px; font-weight:600; display:grid; gap:4px; }
   .cat-row .mini { height:5px; border-radius:4px; background:var(--line); overflow:hidden; }
-  .cat-row .mini i { display:block; height:100%; background:var(--c); }
+  .cat-row .mini i { display:block; height:100%; background:var(--bar); }
   .cat-row .ct { font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; min-width:18px; text-align:right; }
   .doc-open { display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--ink); background:var(--soft); border:1.5px solid var(--line); border-radius:12px; padding:12px 14px; font-weight:600; font-size:14px; transition:border-color .15s, background .15s; }
   .doc-open:hover { border-color:var(--accent-2); background:#fff; }
@@ -263,13 +263,12 @@
       <h3 id="doc-title">Doc do mês</h3>
       <div id="doc-view"></div>
     </div>
+    <div class="card" title="Clique numa categoria para mostrar ou esconder os cards dela">
+      <div class="cats" id="cats"></div>
+    </div>
     <div class="card">
       <h3>Observações do mês <span id="obs-status"></span></h3>
       <textarea class="obs" id="obs" placeholder="Datas comemorativas, campanhas, ideias, combinados…"></textarea>
-    </div>
-    <div class="card">
-      <h3 title="Clique numa categoria para mostrar ou esconder os cards dela">Categorias no mês <span>clique p/ filtrar</span></h3>
-      <div class="cats" id="cats"></div>
     </div>
   </aside>
 </main>
@@ -298,16 +297,16 @@ const SHEET_ID = "1ccXJWkewhmz7a03kX8YXopRA7zSPhZcB3ydm67NaYxM";
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyGX3lPPUAF10CW3VDOTWuUS2UBwFZEsRpW4HRtT0U1zPomHou5pIc2R-O7j3yMBhQy_g/exec";
 const YEAR = 2027;
 
-const CATS = {
-  MI:{label:"Mulheres inspiradoras", c:"#b8204f", ci:"#ffffff"},
-  CL:{label:"Clube do livro",        c:"#7461d0", ci:"#ffffff"},
-  ME:{label:"Papo com especialista", c:"#3a7ca5", ci:"#ffffff"},
-  RE:{label:"Receita",               c:"#e0aa3e", ci:"#3a2700"},
-  TC:{label:"Treine comigo",         c:"#6f7f14", ci:"#ffffff"},
-  DP:{label:"Depoimento",            c:"#d06a45", ci:"#ffffff"},
-  RW:{label:"Review",                c:"#2e7f78", ci:"#ffffff"},
-  RS:{label:"Respiro",               c:"#efb3c6", ci:"#5a1630"},
-  EV:{label:"Evento anual",          c:"#4a2228", ci:"#f7e6cf"},
+const CATS = {   // c = fundo (tom pastel), ci = letra (mesma cor, mais escura)
+  MI:{label:"Mulheres inspiradoras", c:"#f5c6c2", ci:"#9b2a22"},
+  CL:{label:"Clube do livro",        c:"#ddd2f7", ci:"#5a3ea8"},
+  ME:{label:"Papo com especialista", c:"#cde0f2", ci:"#22598a"},
+  RE:{label:"Receita",               c:"#f8e6a6", ci:"#7a5a06"},
+  TC:{label:"Treine comigo",         c:"#d2e9cc", ci:"#36693a"},
+  DP:{label:"Depoimento",            c:"#fad4bd", ci:"#9a4a1c"},
+  RW:{label:"Review",                c:"#e8ddd3", ci:"#5f4b3b"},
+  RS:{label:"Respiro",               c:"#f8d2e4", ci:"#973163"},
+  EV:{label:"Evento anual",          c:"#6b343b", ci:"#f6dfe2", bar:"#6b343b"},
 };
 const FORMATS = ["Reels","Carrossel","Post vídeo","Post foto"];
 const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -323,7 +322,7 @@ const pad = n => String(n).padStart(2, "0");
 const ds = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parseDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], +m[2]-1, +m[3], 12) : null; };
 const catOf = k => CATS[k] || CATS.RS;
-const catVars = k => { const c = catOf(k); return `--c:${c.c};--ci:${c.ci}`; };
+const catVars = k => { const c = catOf(k); return `--c:${c.c};--ci:${c.ci};--bar:${c.bar || c.ci}`; };
 const fmtDay = d => `${d.getDate()}/${SHORT[d.getMonth()]}`;
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
