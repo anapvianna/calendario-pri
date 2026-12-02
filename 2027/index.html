@@ -160,6 +160,11 @@
   .input { width:100%; border:1.5px solid var(--line); border-radius:11px; padding:10px 13px; font:14px var(--body); color:var(--ink); background:var(--soft); outline:none; }
   .input:focus { border-color:var(--accent-2); background:#fff; }
   textarea.input { resize:vertical; line-height:1.5; }
+  .label-wrap { display:flex; align-items:center; gap:4px; border:1.5px solid var(--line); border-radius:11px; background:var(--soft); padding-left:7px; }
+  .label-wrap:focus-within { border-color:var(--accent-2); background:#fff; }
+  .label-wrap .input { border:none; background:transparent; padding-left:6px; }
+  .prefix { flex:none; display:inline-flex; align-items:center; gap:6px; background:var(--c); color:var(--ci); border-radius:7px; padding:4px 9px; font-size:12.5px; font-weight:800; letter-spacing:.02em; }
+  .prefix::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--ci); }
   .opts { display:flex; flex-wrap:wrap; gap:6px; }
   .opt { border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:5px 11px; font-size:12.5px; font-weight:600; cursor:pointer; }
   .opt[aria-pressed="true"] { background:var(--c, var(--accent)); color:var(--ci, #fff); border-color:var(--c, var(--accent)); }
@@ -279,7 +284,7 @@
     <button class="x" data-close aria-label="Fechar">✕</button>
     <h2 id="card-title">Novo card</h2>
     <p class="intro" id="card-sub"></p>
-    <label class="field"><span>Texto do card</span><input class="input" id="f-label" placeholder="Ex: MI — Nome da convidada 1/5 (lançamento)"></label>
+    <label class="field"><span>Texto do card</span><span class="label-wrap"><span class="prefix" id="f-prefix"></span><input class="input" id="f-label" placeholder="Ex: Nome da convidada 1/5 (lançamento)"></span></label>
     <div class="field"><span>Categoria</span><div class="opts" id="f-cat"></div></div>
     <div class="field"><span>Formato</span><div class="opts" id="f-fmt"></div></div>
     <label class="field"><span>Data</span><input class="input" type="date" id="f-date" min="2027-01-01" max="2027-12-31"></label>
@@ -660,19 +665,27 @@ function openCard(mode, ev = {}) {
   $("#card-title").textContent = mode === "edit" ? "Editar card" : "Novo card";
   const d = parseDate(ev.date);
   $("#card-sub").textContent = d ? `${DOW[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()].toLowerCase()}` : "";
-  $("#f-label").value = ev.label || ""; $("#f-date").value = ev.date || "";
+  $("#f-label").value = stripPrefix(ev.label || ""); $("#f-date").value = ev.date || "";
   $("#f-del").hidden = $("#f-dup").hidden = mode !== "edit";
   renderOpts(); openOverlay("card-modal"); setTimeout(() => $("#f-label").focus(), 30);
 }
+// a sigla da categoria (com a bolinha) fica fixa antes do texto; ao salvar vira "RE — texto"
+function stripPrefix(label) {
+  const m = /^\s*([A-Za-z]{2})\s*[—–-]\s*/.exec(label);
+  return m && CATS[catKey(m[1].toUpperCase())] ? label.slice(m[0].length) : label;
+}
+const fullLabel = rest => `${cardCat} — ${rest}`;
 function renderOpts() {
+  $("#f-prefix").style.cssText = catVars(cardCat); $("#f-prefix").textContent = cardCat;
   $("#f-cat").innerHTML = Object.entries(CATS).map(([k, c]) => `<button type="button" class="opt" data-cat="${k}" style="${catVars(k)}" aria-pressed="${k === cardCat}" title="${c.label}">${k} · ${c.label}</button>`).join("");
   $("#f-fmt").innerHTML = ["", ...FORMATS].map(f => `<button type="button" class="opt" data-fmt="${esc(f)}" aria-pressed="${f === cardFmt}">${f || "não definido"}</button>`).join("");
 }
-$("#f-cat").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (b) { cardCat = b.dataset.cat; renderOpts(); } });
+$("#f-cat").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (b) { cardCat = b.dataset.cat; renderOpts(); $("#f-label").focus(); } });
 $("#f-fmt").addEventListener("click", e => { const b = e.target.closest("[data-fmt]"); if (b) { cardFmt = b.dataset.fmt; renderOpts(); } });
 function saveCard() {
-  const label = $("#f-label").value.trim(), date = $("#f-date").value;
-  if (!label) { $("#f-label").focus(); return; }
+  const rest = stripPrefix($("#f-label").value.trim()).trim(), date = $("#f-date").value;
+  if (!rest) { $("#f-label").focus(); return; }
+  const label = fullLabel(rest);
   if (!parseDate(date) || !date.startsWith(YEAR + "-")) { $("#f-date").focus(); return; }
   const fields = {label, cat:cardCat, fmt:cardFmt, date};
   if (cardMode === "edit") commit({t:"upd", id:cardId, fields});
@@ -684,7 +697,7 @@ function saveCard() {
 $("#f-save").addEventListener("click", saveCard);
 $("#f-label").addEventListener("keydown", e => { if (e.key === "Enter") saveCard(); });
 $("#f-dup").addEventListener("click", () => {
-  const ev = {label:$("#f-label").value.trim(), cat:cardCat, fmt:cardFmt, date:$("#f-date").value};
+  const ev = {label:fullLabel(stripPrefix($("#f-label").value.trim())), cat:cardCat, fmt:cardFmt, date:$("#f-date").value};
   closeOverlay("card-modal"); openCard("new", ev);
 });
 $("#f-del").addEventListener("click", () => {
