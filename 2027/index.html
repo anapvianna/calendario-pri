@@ -301,6 +301,8 @@
 const SHEET_ID = "1ccXJWkewhmz7a03kX8YXopRA7zSPhZcB3ydm67NaYxM";
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyGX3lPPUAF10CW3VDOTWuUS2UBwFZEsRpW4HRtT0U1zPomHou5pIc2R-O7j3yMBhQy_g/exec";
 const YEAR = 2027;
+// Link do app da Web do programa sincronizar-docs.gs; vazio = os docs só se atualizam a cada 10 minutos
+const DOCS_SYNC_URL = "https://script.google.com/macros/s/AKfycbynXyraTF3pqH5bIO14wf2Li5l-XOGN4_JMvJjyoATBUisZQ1FVvdyFtF6hEQpa66qu/exec";
 
 const CATS = {   // c = fundo (pastel clarinho), ci = letra (mesma cor, bem mais escura)
   MI:{label:"Mulheres Inspiradoras", c:"#f6cdc9", ci:"#8a2119"},
@@ -404,6 +406,27 @@ function commit(op) {
   pending.push(op); recompute(); refresh();
   chain = chain.then(saveNext);
 }
+/* ===== atualização dos docs do mês: depois de cada mudança, avisa o programa do Google ===== */
+const docMonths = new Set(); let docTimer;
+function changedMonths(before, after) {
+  const key = e => JSON.stringify([e.date, e.label, e.cat, e.fmt]);
+  const a = new Map(before.map(e => [e.id, e])), b = new Map(after.map(e => [e.id, e])), out = new Set();
+  const add = e => { if (e && /^\d{4}-\d{2}-\d{2}$/.test(e.date)) out.add(e.date.slice(0, 7)); };
+  new Set([...a.keys(), ...b.keys()]).forEach(id => {
+    const x = a.get(id), y = b.get(id);
+    if (!x || !y || key(x) !== key(y)) { add(x); add(y); }
+  });
+  return [...out];
+}
+function scheduleDocSync() {
+  if (!DOCS_SYNC_URL || !docMonths.size) return;
+  clearTimeout(docTimer);
+  docTimer = setTimeout(() => {               // junta várias mudanças seguidas num chamado só
+    const meses = [...docMonths]; docMonths.clear();
+    fetch(DOCS_SYNC_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain"}, body:JSON.stringify({meses})}).catch(() => {});
+  }, 2500);
+}
+
 async function saveNext() {
   const op = pending[0]; if (!op) return;
   setStatus("saving", "salvando…");
@@ -416,6 +439,7 @@ async function saveNext() {
   }
   try {
     await post({action:"replace", events:next});
+    changedMonths(base, next).forEach(m => docMonths.add(m)); scheduleDocSync();
     serverEvents = next; lastSync = Date.now(); pending.shift(); recompute(); refresh();
     if (!pending.length) setStatus("saved", "salvo");
   } catch (e) {
@@ -444,14 +468,26 @@ async function saveObs(mes, texto) {
   } catch (e) { obsSaved[mes] = undefined; st.textContent = "erro ao salvar"; }
 }
 
-/* ===== doc do mês: o link fica na aba "observacoes", com a chave doc-AAAA-MM ===== */
+/* ===== doc do mês: o link é gravado na aba "observacoes" (chave doc-AAAA-MM) e lido pelo programa
+   sincronizar-docs.gs, porque a leitura direta da planilha descarta essas linhas ===== */
 let docEditing = false, docMonth = -1;
+const DOC_CACHE = "cal2027-doc-links";
+let docLinks = (() => { try { return JSON.parse(localStorage.getItem(DOC_CACHE)) || {}; } catch (e) { return {}; } })();
+function cacheDocLinks() { try { localStorage.setItem(DOC_CACHE, JSON.stringify(docLinks)); } catch (e) {} }
+async function loadDocLinks() {
+  if (!DOCS_SYNC_URL) return;
+  try {
+    const res = await fetch(DOCS_SYNC_URL + "?links=1", {cache:"no-store"});
+    const data = await res.json();
+    if (data && typeof data === "object" && !Array.isArray(data)) { docLinks = data; cacheDocLinks(); renderDoc(); }
+  } catch (e) { /* fica com o que já estava na tela */ }
+}
 const DOC_ICON = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path fill="#a1c2fa" d="M14 2v6h6z"/><path fill="#fff" d="M8 12h8v1.4H8zm0 3h8v1.4H8zm0 3h5.5v1.4H8z"/></svg>`;
 function renderDoc() {
   if (docMonth !== cur) { docEditing = false; docMonth = cur; }
   const input = $("#doc-input");
   if (input && document.activeElement === input) return;
-  const url = obsMap["doc-" + mesKey(cur)] || "";
+  const url = docLinks[mesKey(cur)] || obsMap["doc-" + mesKey(cur)] || "";
   $("#doc-title").textContent = `Doc de ${MONTHS[cur]}`;
   $("#doc-view").innerHTML = url && !docEditing
     ? `<a class="doc-open" href="${esc(url)}" target="_blank" rel="noopener">${DOC_ICON}<span>Abrir doc de ${MONTHS[cur].toLowerCase()}</span>↗</a><button class="doc-edit" id="doc-change">trocar link</button>`
@@ -460,12 +496,12 @@ function renderDoc() {
 async function saveDoc() {
   let url = ($("#doc-input")?.value || "").trim();
   if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
-  const key = "doc-" + mesKey(cur), prev = obsMap[key] || "";
-  obsMap[key] = url; docEditing = false; $("#doc-input")?.blur(); renderDoc();
+  const mes = mesKey(cur), key = "doc-" + mes, prev = docLinks[mes] || obsMap[key] || "";
+  docLinks[mes] = url; obsMap[key] = url; cacheDocLinks(); docEditing = false; $("#doc-input")?.blur(); renderDoc();
   if (url === prev) return;
   setStatus("saving", "salvando…");
-  try { await post({action:"saveObs", mes:key, texto:url}); setStatus("saved", "salvo"); }
-  catch (e) { obsMap[key] = prev; renderDoc(); setStatus("error", "erro ao salvar o link do doc"); }
+  try { await post({action:"saveObs", mes:key, texto:url}); setStatus("saved", "salvo"); if (url) { docMonths.add(mesKey(cur)); scheduleDocSync(); } }
+  catch (e) { docLinks[mes] = prev; obsMap[key] = prev; cacheDocLinks(); renderDoc(); setStatus("error", "erro ao salvar o link do doc"); }
 }
 $("#doc-view").addEventListener("click", e => {
   if (e.target.id === "doc-change") { docEditing = true; renderDoc(); $("#doc-input").focus(); $("#doc-input").select(); }
@@ -741,6 +777,7 @@ $("#book").addEventListener("pointercancel", () => { swipe = null; });
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState !== "visible" || pending.length || dragging || Date.now() - lastSync < 30000) return;
   try { serverEvents = await fetchEvents(); lastSync = Date.now(); await loadObs(); recompute(); refresh(); } catch (e) {}
+  loadDocLinks();
 });
 window.addEventListener("beforeunload", e => { if (pending.length) { e.preventDefault(); e.returnValue = ""; } });
 
@@ -752,7 +789,7 @@ async function init() {
     const h = SHORT.indexOf((location.hash || "").slice(1).toLowerCase()), now = new Date();
     cur = h >= 0 ? h : now.getFullYear() === YEAR ? now.getMonth() : 0;
     $("#loading").hidden = true; $("#app").hidden = false; $("#month-strip").hidden = false;
-    renderSheetInPlace(); updateChrome();
+    renderSheetInPlace(); updateChrome(); loadDocLinks();
   } catch (e) {
     $("#loading").hidden = true; const box = $("#error-box"); box.hidden = false;
     box.innerHTML = `<h3>Não consegui conectar à planilha</h3>Verifique se a planilha continua compartilhada como “Qualquer pessoa com o link pode ver” e se a aba se chama exatamente <code>eventos</code>.<br>Erro técnico: ${esc(e.message)}`;
