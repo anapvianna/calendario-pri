@@ -139,9 +139,16 @@
   .cat-row .mini { height:4px; border-radius:4px; background:var(--line); overflow:hidden; }
   .cat-row .mini i { display:block; height:100%; background:var(--c); }
   .cat-row .ct { font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; min-width:18px; text-align:right; }
-  .alerts { list-style:none; display:grid; gap:6px; }
-  .alerts li { font-size:13px; line-height:1.45; padding:8px 10px; border-radius:10px; background:var(--warn-bg); color:#78350f; cursor:pointer; }
-  .alerts li.good { background:var(--ok-bg); color:#14532d; cursor:default; }
+  .doc-open { display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--ink); background:var(--soft); border:1.5px solid var(--line); border-radius:12px; padding:12px 14px; font-weight:600; font-size:14px; transition:border-color .15s, background .15s; }
+  .doc-open:hover { border-color:var(--accent-2); background:#fff; }
+  .doc-open svg { flex:none; }
+  .doc-open span { flex:1; min-width:0; }
+  .doc-edit { margin-top:8px; background:none; border:none; color:var(--muted); font-size:12px; cursor:pointer; text-decoration:underline; padding:0; }
+  .doc-edit:hover { color:var(--ink); }
+  .quick { display:flex; gap:6px; margin-right:4px; }
+  .icon-btn { width:38px; height:38px; border-radius:50%; background:var(--paper); border:1.5px solid var(--line); display:grid; place-items:center; transition:transform .15s, border-color .15s; }
+  .icon-btn:hover { transform:translateY(-2px); border-color:var(--faint); }
+  .icon-btn svg { width:21px; height:21px; display:block; }
   .hint { font-size:12px; color:var(--muted); line-height:1.5; }
 
   /* ---------- janelas ---------- */
@@ -234,6 +241,23 @@
   </div>
   <div class="top-actions">
     <span id="save-status" class="save" aria-live="polite"></span>
+    <nav class="quick" aria-label="Atalhos">
+      <a class="icon-btn" href="https://www.instagram.com/selfcarebypribuiar/" target="_blank" rel="noopener" title="Instagram" aria-label="Instagram">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".3" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#ig)"/><rect x="6" y="6" width="12" height="12" rx="3.6" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="2.9" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="15.6" cy="8.4" r=".95" fill="#fff"/></svg>
+      </a>
+      <a class="icon-btn" href="https://www.tiktok.com/tiktokstudio" target="_blank" rel="noopener" title="TikTok Studio" aria-label="TikTok Studio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#111"/><g transform="translate(-.4 .2)"><path fill="#25f4ee" d="M13.1 4.6h2.5c.2 1.8 1.3 3 3.2 3.2v2.5c-1.2 0-2.3-.4-3.2-.9v5.3a4.4 4.4 0 1 1-4.4-4.4l.7.1v2.6a1.9 1.9 0 1 0 1.2 1.7z"/></g><g transform="translate(.5 .7)"><path fill="#fe2c55" d="M13.1 4.6h2.5c.2 1.8 1.3 3 3.2 3.2v2.5c-1.2 0-2.3-.4-3.2-.9v5.3a4.4 4.4 0 1 1-4.4-4.4l.7.1v2.6a1.9 1.9 0 1 0 1.2 1.7z"/></g><path fill="#fff" d="M13.1 4.6h2.5c.2 1.8 1.3 3 3.2 3.2v2.5c-1.2 0-2.3-.4-3.2-.9v5.3a4.4 4.4 0 1 1-4.4-4.4l.7.1v2.6a1.9 1.9 0 1 0 1.2 1.7z" transform="translate(.05 .45)"/></svg>
+      </a>
+      <a class="icon-btn" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener" title="Google Drive" aria-label="Google Drive">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#0f9d58" d="M8.3 3.5 1.4 15.4l3.6 6.1 6.9-11.9z"/><path fill="#f4b400" d="M8.3 3.5h7.3l6.9 11.9h-7.3z"/><path fill="#4285f4" d="M5 21.5h13.9l3.6-6.1H8.6z"/></svg>
+      </a>
+      <a class="icon-btn" id="site-btn" href="#" title="Site" aria-label="Site">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#7d4a4a"/><g fill="none" stroke="#fff" stroke-width="1.5"><circle cx="12" cy="12" r="6.5"/><ellipse cx="12" cy="12" rx="2.8" ry="6.5"/><path d="M5.5 12h13M6.6 8.6h10.8M6.6 15.4h10.8"/></g></svg>
+      </a>
+      <a class="icon-btn" href="https://app.hotmart.com/" target="_blank" rel="noopener" title="Hotmart" aria-label="Hotmart">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#f04e23"/><path fill="#fff" d="M12.9 5c.5 2.4-1 3.6-2.2 5-1.1 1.2-1.9 2.4-1.9 4a3.6 3.6 0 0 0 7.2.2c0-1.4-.6-2.4-1.4-3.2.1 1.1-.3 1.8-1.1 2.2.6-2.5-.1-5.6-.6-8.2z"/></svg>
+      </a>
+    </nav>
     <button class="chip-btn" data-open="entenda">Entenda</button>
     <button class="chip-btn" data-open="estrategia">Estratégia</button>
     <button class="chip-btn" data-open="sugestoes">Sugestões</button>
@@ -260,12 +284,12 @@
 
   <aside class="side" id="side">
     <div class="card">
-      <h3>Observações do mês <span id="obs-status"></span></h3>
-      <textarea class="obs" id="obs" placeholder="Datas comemorativas, campanhas, ideias, combinados…"></textarea>
+      <h3 id="doc-title">Doc do mês</h3>
+      <div id="doc-view"></div>
     </div>
     <div class="card">
-      <h3>Atenção às regras</h3>
-      <ul class="alerts" id="alerts"></ul>
+      <h3>Observações do mês <span id="obs-status"></span></h3>
+      <textarea class="obs" id="obs" placeholder="Datas comemorativas, campanhas, ideias, combinados…"></textarea>
     </div>
     <div class="card">
       <h3>Categorias no mês <span>clique para mostrar/ocultar</span></h3>
@@ -331,7 +355,7 @@
     </div></div>
     <div class="sec"><h3>A virada estratégica</h3><div class="rules">
       <p>Cada entrevista MI ganha duas semanas de atenção, com 4 posts distribuídos com intensidade. Só então entra o próximo conteúdo principal. Menos lançamentos simultâneos significa que cada entrega chega para mais gente, é melhor consumida e gera mais impacto.</p>
-      <p>Cerca de 2 meses depois, um post de manutenção (RW) retoma o tema da entrevista com gancho novo: função de curadoria, não de preenchimento de calendário.</p>
+      <p>Cerca de 2 meses depois, um post de manutenção retoma o tema da entrevista com gancho novo: função de curadoria, não de preenchimento de calendário.</p>
       <p>Para crescer, parte do conteúdo é desenhada para quem ainda não conhece a marca: Reels que abrem com uma dor real e universal (esgotamento, solidão no autocuidado, saúde feminina ignorada) sem pressupor que a pessoa sabe o que é o Selfcare ou quem é a Pri. A mulher de fora precisa se reconhecer no conteúdo antes de entender o que está sendo oferecido.</p>
     </div></div>
     <div class="sec"><h3>O papel da Pri</h3><div class="rules">
@@ -387,24 +411,24 @@ const YEAR = 2027;
 const CATS = {
   MI:{label:"Mulheres inspiradoras",   c:"#00875a", cb:"#d1fae5", ci:"#065f46"},
   CL:{label:"Clube do livro",          c:"#7c3aed", cb:"#ede9fe", ci:"#5b21b6"},
-  ME:{label:"Meeting c/ especialista", c:"#ea580c", cb:"#ffedd5", ci:"#9a3412"},
-  SI:{label:"Série inédita",           c:"#2563eb", cb:"#dbeafe", ci:"#1e40af"},
+  ME:{label:"Papo com especialista",   c:"#ea580c", cb:"#ffedd5", ci:"#9a3412"},
   RE:{label:"Receita",                 c:"#db2777", cb:"#fce7f3", ci:"#9d174d"},
   TC:{label:"Treine comigo",           c:"#0e7490", cb:"#e0f4f7", ci:"#0f4c5c"},
   DP:{label:"Depoimento",              c:"#e11d48", cb:"#fef2f2", ci:"#7f1d1d"},
-  RW:{label:"Review (manutenção)",     c:"#78716c", cb:"#f5f5f4", ci:"#44403c"},
+  RW:{label:"Review",                  c:"#78716c", cb:"#f5f5f4", ci:"#44403c"},
   RS:{label:"Respiro",                 c:"#dc2626", cb:"#fee2e2", ci:"#991b1b"},
+  EV:{label:"Evento anual",            c:"#b7791f", cb:"#fdf0d5", ci:"#7a4a0c"},
 };
 const CAT_INFO = {
   MI:["Entrevistas conduzidas pela Pri com mulheres que inspiram, trazendo histórias, aprendizados e visões de mundo.","4 entrevistas no ano · 5 posts cada: 4 ao longo de 2 semanas + 1 manutenção ~2 meses depois"],
   CL:["Encontro virtual da comunidade para troca de ideias, interpretações e experiências sobre a leitura de um livro.","Ciclos de ~2 meses · 3 posts: divulgação (seg) → lançamento (qua da semana seguinte) → citação (sex ou sáb)"],
-  ME:["Bate-papo com profissionais convidados sobre temas específicos, com conteúdo completo disponível na plataforma.","3 posts: divulgação → lançamento na plataforma → citação do profissional"],
-  SI:["Sequência de conteúdos sobre um tema que se desenvolve ao longo do tempo e se encerra com um encontro com especialista na plataforma.","3–5 posts independentes (1 a cada 1–2 semanas, sempre às quartas) + lançamento do meeting completo"],
+  ME:["Papo com profissionais convidados sobre temas específicos, com conteúdo completo disponível na plataforma.","3 posts: divulgação → lançamento na plataforma → citação do profissional"],
   RE:["Pri convida um especialista ou entusiasta para preparar e compartilhar receitas saudáveis: conteúdo leve de descoberta e pertencimento.","2 posts por receita: lançamento na plataforma + manutenção"],
   TC:["Atividade física: exercícios, lutas, yoga ou outras modalidades conduzidas por especialistas. Conteúdo de valor e descoberta.","2 posts por treino: lançamento na plataforma + manutenção"],
   DP:["Relato real de transformação de membros da comunidade: prova social específica e humana.","1 por mês · sempre nos últimos dias do mês"],
-  RW:["Retomada de conteúdos já disponíveis na plataforma com gancho novo: curadoria intencional, não preenchimento de calendário.","Máximo 1 por semana · espaçado ao longo do ano"],
+  RW:["Review.","Máximo 1 por semana"],
   RS:["Conteúdos leves e compartilháveis (frases, citações, reflexões), sempre acompanhados de música. Dão leveza ao ritmo sem quebrar a consistência.","Máximo 1 por semana · só seg, sex, sáb ou dom"],
+  EV:["Eventos que acontecem uma vez por ano, como o encontro de aniversário do Selfcare.","Divulgação antes, cobertura no dia e retrospectiva depois"],
 };
 const FORMATS = ["Reels","Carrossel","Post vídeo","Post foto"];
 const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -535,6 +559,49 @@ async function saveObs(mes, texto) {
   } catch (e) { obsSaved[mes] = undefined; st.textContent = "erro ao salvar"; }
 }
 
+/* ===== doc do mês: o link fica na aba "observacoes", com a chave doc-AAAA-MM ===== */
+let docEditing = false, docMonth = -1;
+const DOC_ICON = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path fill="#a1c2fa" d="M14 2v6h6z"/><path fill="#fff" d="M8 12h8v1.4H8zm0 3h8v1.4H8zm0 3h5.5v1.4H8z"/></svg>`;
+function renderDoc() {
+  if (docMonth !== cur) { docEditing = false; docMonth = cur; }
+  const input = $("#doc-input");
+  if (input && document.activeElement === input) return;
+  const url = obsMap["doc-" + mesKey(cur)] || "";
+  $("#doc-title").textContent = `Doc de ${MONTHS[cur]}`;
+  $("#doc-view").innerHTML = url && !docEditing
+    ? `<a class="doc-open" href="${esc(url)}" target="_blank" rel="noopener">${DOC_ICON}<span>Abrir doc de ${MONTHS[cur].toLowerCase()}</span>↗</a><button class="doc-edit" id="doc-change">trocar link</button>`
+    : `<div class="row"><input class="input" id="doc-input" type="url" placeholder="Cole aqui o link do doc" value="${esc(url)}"><button class="btn primary" id="doc-save">Salvar</button></div>`;
+}
+async function saveDoc() {
+  let url = ($("#doc-input")?.value || "").trim();
+  if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
+  const key = "doc-" + mesKey(cur), prev = obsMap[key] || "";
+  obsMap[key] = url; docEditing = false; $("#doc-input")?.blur(); renderDoc();
+  if (url === prev) return;
+  setStatus("saving", "salvando…");
+  try { await post({action:"saveObs", mes:key, texto:url}); setStatus("saved", "salvo"); }
+  catch (e) { obsMap[key] = prev; renderDoc(); setStatus("error", "erro ao salvar o link do doc"); }
+}
+$("#doc-view").addEventListener("click", e => {
+  if (e.target.id === "doc-change") { docEditing = true; renderDoc(); $("#doc-input").focus(); $("#doc-input").select(); }
+  if (e.target.id === "doc-save") saveDoc();
+});
+$("#doc-view").addEventListener("keydown", e => { if (e.target.id === "doc-input" && e.key === "Enter") saveDoc(); });
+
+/* ===== botão do site: o link fica guardado na aba "observacoes", chave link-site ===== */
+function siteUrl() { return obsMap["link-site"] || ""; }
+function updateSiteBtn() { const b = $("#site-btn"), u = siteUrl(); b.href = u || "#"; b.target = u ? "_blank" : ""; b.rel = "noopener"; b.title = u ? "Site" : "Site (clique para colocar o link)"; }
+$("#site-btn").addEventListener("click", async e => {
+  if (siteUrl() && !e.altKey) return;           // com link: abre normalmente (Alt+clique troca o link)
+  e.preventDefault();
+  let u = (prompt("Cole aqui o link do site:", siteUrl()) || "").trim();
+  if (!u) return;
+  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+  obsMap["link-site"] = u; updateSiteBtn();
+  try { await post({action:"saveObs", mes:"link-site", texto:u}); setStatus("saved", "link do site salvo"); }
+  catch (err) { setStatus("error", "erro ao salvar o link do site"); }
+});
+
 /* ===== estado da tela ===== */
 let cur = 0, animating = false, needsRender = false;
 const hiddenCats = new Set();
@@ -645,32 +712,7 @@ function renderSide() {
   const max = Math.max(1, ...Object.values(byCat));
   $("#cats").innerHTML = Object.entries(CATS).map(([k, c]) => `<button class="cat-row${hiddenCats.has(k) ? " off" : ""}" data-cat="${k}" style="${catVars(k)}" aria-pressed="${!hiddenCats.has(k)}">
       <span class="code">${k}</span><span class="nm">${c.label}<span class="mini"><i style="width:${(byCat[k]||0)/max*100}%"></i></span></span><span class="ct">${byCat[k] || 0}</span></button>`).join("");
-  const alerts = checkRules(cur);
-  $("#alerts").innerHTML = alerts.length
-    ? alerts.map(a => `<li data-date="${a.date || ""}">${esc(a.msg)}</li>`).join("")
-    : `<li class="good">${monthEvs.length ? "Tudo certo com as regras neste mês." : "Mês ainda vazio. Arraste ou crie os primeiros cards."}</li>`;
-}
-function checkRules(m) {
-  const out = [], map = eventMap(), {weeks, cells, days} = monthGrid(m);
-  const monthEvs = yearEvents().filter(e => parseDate(e.date).getMonth() === m);
-  let low = 0;
-  for (let w = 0; w < weeks; w++) {
-    const wd = cells.slice(w*7, w*7 + 7), evs = wd.flatMap(d => map[ds(d)] || []);
-    const label = `semana de ${fmtDay(wd[0])} a ${fmtDay(wd[6])}`;
-    if (evs.length < META_SEMANA) low++;
-    const rs = evs.filter(e => e.cat === "RS").length, rw = evs.filter(e => e.cat === "RW").length;
-    if (rs > 1) out.push({msg:`${rs} Respiros (RS) na ${label}: o máximo é 1.`, date:ds(wd.find(d => d.getMonth() === m) || wd[0])});
-    if (rw > 1) out.push({msg:`${rw} Reviews (RW) na ${label}: o máximo é 1.`, date:ds(wd.find(d => d.getMonth() === m) || wd[0])});
-  }
-  if (monthEvs.length && low) out.unshift({msg:`${low} semana${low > 1 ? "s" : ""} com menos de ${META_SEMANA} posts (veja a coluna “sem.”).`});
-  monthEvs.forEach(e => {
-    const d = parseDate(e.date), wd = d.getDay();
-    if (e.cat === "RS" && wd >= 2 && wd <= 4) out.push({msg:`Respiro em ${DOW[wd]}, ${fmtDay(d)}: RS só entra seg, sex, sáb ou dom.`, date:e.date});
-    if (/lan[çc]amento/i.test(e.label) && wd !== 3) out.push({msg:`Lançamento em ${DOW[wd]}, ${fmtDay(d)}: lançamentos vão às quartas.`, date:e.date});
-    if (e.cat === "DP" && d.getDate() < days - 6) out.push({msg:`Depoimento em ${fmtDay(d)}: DP vai nos últimos dias do mês.`, date:e.date});
-  });
-  if (monthEvs.length && !monthEvs.some(e => e.cat === "DP")) out.push({msg:"Ainda não tem Depoimento (DP) neste mês."});
-  return out;
+  renderDoc();
 }
 function refresh() { if (animating) needsRender = true; else renderSheetInPlace(); updateChrome(); }
 
@@ -846,7 +888,6 @@ $("#prev").addEventListener("click", () => go(cur - 1));
 $("#next").addEventListener("click", () => go(cur + 1));
 $("#month-strip").addEventListener("click", e => { const b = e.target.closest(".m-btn"); if (b) go(+b.dataset.m); });
 $("#cats").addEventListener("click", e => { const b = e.target.closest(".cat-row"); if (!b) return; const k = b.dataset.cat; hiddenCats.has(k) ? hiddenCats.delete(k) : hiddenCats.add(k); refresh(); });
-$("#alerts").addEventListener("click", e => { const li = e.target.closest("li[data-date]"); if (li && li.dataset.date) flashDay(li.dataset.date); });
 $("#obs").addEventListener("input", () => { const o = $("#obs"), k = o.dataset.mes; clearTimeout(obsTimer); obsTimer = setTimeout(() => saveObs(k, o.value), 1500); });
 $("#obs").addEventListener("blur", () => { const o = $("#obs"); clearTimeout(obsTimer); saveObs(o.dataset.mes, o.value); });
 document.addEventListener("keydown", e => {
@@ -878,7 +919,7 @@ async function init() {
     const h = SHORT.indexOf((location.hash || "").slice(1).toLowerCase()), now = new Date();
     cur = h >= 0 ? h : now.getFullYear() === YEAR ? now.getMonth() : 0;
     $("#loading").hidden = true; $("#app").hidden = false; $("#month-strip").hidden = false;
-    renderSheetInPlace(); updateChrome();
+    renderSheetInPlace(); updateChrome(); updateSiteBtn();
   } catch (e) {
     $("#loading").hidden = true; const box = $("#error-box"); box.hidden = false;
     box.innerHTML = `<h3>Não consegui conectar à planilha</h3>Verifique se a planilha continua compartilhada como “Qualquer pessoa com o link pode ver” e se a aba se chama exatamente <code>eventos</code>.<br>Erro técnico: ${esc(e.message)}`;
