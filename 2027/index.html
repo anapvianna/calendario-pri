@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Calendário 2027 — Selfcare by Pri Buiar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400;1,9..144,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#f3ebe7; --paper:#fffdfb; --ink:#2e1f1f; --muted:#8c7470; --faint:#c9b6b1;
+    --line:#ecdfda; --soft:#f7eeeb; --accent:#7d4a4a; --accent-2:#a3646a; --accent-ink:#fff;
+    --ok:#15803d; --ok-bg:#dcfce7; --warn:#b45309; --warn-bg:#fef3c7; --bad:#c2410c; --bad-bg:#ffe4d6;
+    --r:18px; --shadow:0 1px 2px rgba(70,35,35,.06), 0 10px 32px rgba(70,35,35,.09);
+    --display:'Fraunces', Georgia, serif; --body:'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; }
+  body { font-family:var(--body); color:var(--ink); background:radial-gradient(1200px 600px at 20% -10%, #fbf3f0 0%, transparent 60%), var(--bg); display:flex; flex-direction:column; min-height:100dvh; -webkit-font-smoothing:antialiased; }
+  button { font:inherit; color:inherit; }
+  [hidden] { display:none !important; }
+
+  /* ---------- topo ---------- */
+  .top { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:18px 28px 12px; }
+  .brand { display:flex; align-items:center; gap:16px; min-width:0; }
+  .back { text-decoration:none; color:var(--muted); font-size:12px; font-weight:600; border:1.5px solid var(--line); border-radius:999px; padding:5px 12px; background:var(--paper); white-space:nowrap; }
+  .back:hover { color:var(--ink); border-color:var(--faint); }
+  .eyebrow { font-size:11px; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  .brand h1 { font-family:var(--display); font-weight:500; font-size:22px; line-height:1.15; }
+  .brand h1 em { font-style:italic; color:var(--accent); }
+  .top-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .chip-btn { background:var(--paper); border:1.5px solid var(--line); border-radius:999px; padding:7px 14px; font-size:13px; font-weight:600; cursor:pointer; transition:border-color .15s, background .15s; }
+  .chip-btn:hover { border-color:var(--faint); }
+  .save { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); margin-right:6px; min-height:20px; }
+  .save::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--faint); }
+  .save:empty { display:none; }
+  .save.saving::before { background:#f59e0b; animation:pulse 1s infinite; }
+  .save.saved::before { background:var(--ok); }
+  .save.error { color:#b91c1c; } .save.error::before { background:#dc2626; }
+  @keyframes pulse { 50% { opacity:.3; } }
+
+  /* ---------- faixa de meses ---------- */
+  .months { display:flex; gap:6px; padding:0 28px 14px; overflow-x:auto; scrollbar-width:none; }
+  .months::-webkit-scrollbar { display:none; }
+  .m-btn { flex:1 0 64px; display:grid; gap:5px; justify-items:center; background:transparent; border:1.5px solid transparent; border-radius:12px; padding:7px 6px 8px; cursor:pointer; transition:background .15s, border-color .15s; }
+  .m-btn:hover { background:var(--paper); border-color:var(--line); }
+  .m-btn .lbl { font-size:12.5px; font-weight:600; }
+  .m-btn .n { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .m-btn .bar { width:70%; height:3px; border-radius:3px; background:var(--line); overflow:hidden; }
+  .m-btn .bar i { display:block; height:100%; background:var(--accent-2); border-radius:3px; }
+  .m-btn[aria-current="true"] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+  .m-btn[aria-current="true"] .n { color:rgba(255,255,255,.75); }
+  .m-btn[aria-current="true"] .bar { background:rgba(255,255,255,.3); }
+  .m-btn[aria-current="true"] .bar i { background:#fff; }
+  .m-btn.drop-hover { border-color:var(--accent); border-style:dashed; background:var(--soft); }
+
+  /* ---------- estado de carregamento ---------- */
+  #loading { margin:auto; text-align:center; color:var(--muted); font-size:14px; padding:60px 20px; }
+  #loading .spin { width:30px; height:30px; border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; margin:0 auto 14px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #error-box { margin:20px 28px; background:#fee2e2; border:1.5px solid #f87171; border-radius:14px; padding:18px 22px; font-size:13.5px; line-height:1.6; color:#7f1d1d; }
+  #error-box h3 { font-size:14px; color:#b91c1c; margin-bottom:4px; }
+  #error-box code { background:#fecaca; padding:1px 5px; border-radius:4px; font-size:12px; }
+
+  /* ---------- layout principal ---------- */
+  .layout { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:22px; padding:6px 28px 24px; }
+  .stage { min-height:0; display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; gap:10px; position:relative; }
+  .nav-btn { width:44px; height:44px; border-radius:50%; border:1.5px solid var(--line); background:var(--paper); cursor:pointer; font-size:22px; line-height:1; display:grid; place-items:center; box-shadow:var(--shadow); transition:transform .15s, opacity .15s; }
+  .nav-btn:hover:not(:disabled) { transform:scale(1.06); }
+  .nav-btn:disabled { opacity:.3; cursor:default; }
+
+  /* a "folhinha" */
+  .book { position:relative; height:100%; min-height:560px; perspective:2400px; touch-action:pan-y; }
+  .book .under { position:absolute; left:10px; right:10px; top:14px; bottom:0; background:#f8f1ee; border-radius:var(--r); box-shadow:var(--shadow); }
+  .book .under.u2 { left:20px; right:20px; top:20px; bottom:-6px; background:#f1e7e3; }
+  .rings { position:absolute; top:-10px; left:14%; right:14%; height:22px; z-index:30; pointer-events:none; background:repeating-linear-gradient(90deg, transparent 0 12px, #6f5a57 12px 16px, transparent 16px 28px); border-radius:3px; opacity:.9; }
+  .sheet { position:absolute; left:0; right:0; top:0; bottom:12px; background:var(--paper); border-radius:var(--r); box-shadow:var(--shadow); display:flex; flex-direction:column; overflow:hidden; transform-origin:50% 0; backface-visibility:hidden; will-change:transform; }
+  .sheet .holes { position:absolute; top:5px; left:14%; right:14%; height:9px; background:radial-gradient(circle, var(--bg) 3.6px, transparent 4.2px) 0 0/28px 9px repeat-x; }
+  .sheet-head { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; padding:30px 28px 14px; }
+  .sheet-title { display:flex; align-items:baseline; gap:12px; min-width:0; }
+  .sheet-title .mn { font-family:var(--display); font-weight:500; font-style:italic; font-size:clamp(36px, 5.2vw, 64px); line-height:.95; letter-spacing:-.01em; }
+  .sheet-title .yr { font-family:var(--display); font-size:20px; color:var(--muted); }
+  .sheet-meta { text-align:right; font-size:12.5px; color:var(--muted); display:grid; gap:6px; justify-items:end; }
+  .sheet-meta strong { font-family:var(--display); font-size:28px; color:var(--ink); font-weight:700; line-height:1; }
+  .dots { display:flex; gap:3px; flex-wrap:wrap; justify-content:flex-end; max-width:220px; }
+  .dots i { width:8px; height:8px; border-radius:50%; display:block; }
+
+  .grid { flex:1; min-height:0; display:flex; flex-direction:column; padding:0 14px 14px; }
+  .dow, .week { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)) 46px; }
+  .dow div { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding:6px 8px; }
+  .dow div:last-child { text-align:center; padding-inline:0; }
+  .weeks { flex:1; min-height:0; display:grid; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .week + .week { border-top:1px solid var(--line); }
+  .day { position:relative; min-height:0; min-width:0; padding:6px 6px 22px; border-right:1px solid var(--line); overflow-y:auto; scrollbar-width:none; transition:background .12s; }
+  .day::-webkit-scrollbar { display:none; }
+  .day.wknd { background:#fdf8f6; }
+  .day.other { background:repeating-linear-gradient(135deg, #faf5f3 0 6px, #f6efec 6px 12px); }
+  .day.other .num { color:var(--faint); }
+  .day .num { font-size:12.5px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; display:inline-grid; place-items:center; min-width:22px; height:22px; border-radius:11px; }
+  .day.today .num { background:var(--accent); color:#fff; }
+  .day.drop { background:var(--soft) !important; box-shadow:inset 0 0 0 2px var(--accent); }
+  .day.flash { animation:flash 1.4s ease; }
+  @keyframes flash { 0%,60% { background:#fff1c2; } }
+  .add { position:absolute; right:5px; bottom:4px; width:20px; height:20px; border-radius:6px; border:none; background:var(--soft); color:var(--muted); font-size:15px; line-height:1; cursor:pointer; opacity:0; transition:opacity .12s; }
+  .day:hover .add, .add:focus-visible { opacity:1; }
+  @media (hover:none) { .add { opacity:.55; top:5px; bottom:auto; right:4px; width:18px; height:18px; font-size:13px; } .day { padding-bottom:6px; } }
+  .wk { display:grid; place-items:center; align-content:center; gap:2px; font-size:10px; color:var(--muted); }
+  .wk b { font-family:var(--display); font-size:17px; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; }
+  .wk.ok b { background:var(--ok-bg); color:var(--ok); }
+  .wk.warn b { background:var(--warn-bg); color:var(--warn); }
+  .wk.bad b { background:var(--bad-bg); color:var(--bad); }
+
+  .pill { display:block; margin-top:4px; padding:4px 7px 4px 8px; border-radius:7px; border-left:3px solid var(--c); background:var(--cb); color:var(--ci); font-size:12px; font-weight:600; line-height:1.3; cursor:grab; user-select:none; -webkit-user-select:none; touch-action:none; word-break:break-word; transition:transform .1s, box-shadow .1s; }
+  .pill:hover { transform:translateY(-1px); box-shadow:0 3px 10px rgba(60,30,30,.13); }
+  .pill.dragging { opacity:.3; }
+  .pill .fmt { display:block; font-size:9px; letter-spacing:.06em; text-transform:uppercase; opacity:.65; }
+  .drag-ghost { position:fixed; z-index:9999; pointer-events:none; max-width:200px; padding:6px 10px; border-radius:9px; border-left:3px solid var(--c); background:var(--cb); color:var(--ci); font:600 12.5px/1.3 var(--body); box-shadow:0 12px 30px rgba(40,20,20,.28); transform:rotate(2.5deg); }
+
+  .edge { position:absolute; top:0; bottom:12px; width:70px; z-index:40; display:none; align-items:center; justify-content:center; border-radius:var(--r); background:linear-gradient(90deg, rgba(125,74,74,.16), transparent); color:var(--accent); font-weight:700; font-size:12px; writing-mode:vertical-rl; letter-spacing:.06em; }
+  .edge.right { right:54px; background:linear-gradient(270deg, rgba(125,74,74,.16), transparent); }
+  .edge.left { left:54px; transform:rotate(180deg); }
+  body.dragging .edge { display:flex; }
+  .edge.hot { background:rgba(125,74,74,.24); }
+
+  /* ---------- painel lateral ---------- */
+  .side { min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:14px; padding-bottom:4px; scrollbar-width:thin; }
+  .card { background:var(--paper); border-radius:16px; box-shadow:var(--shadow); padding:16px 18px; }
+  .card h3 { font-size:11px; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); font-weight:700; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .card h3 span { text-transform:none; letter-spacing:0; font-weight:500; }
+  .obs { width:100%; min-height:150px; resize:vertical; border:1.5px solid var(--line); border-radius:12px; padding:12px 14px; font:14px/1.55 var(--body); color:var(--ink); background:var(--soft); outline:none; }
+  .obs:focus { border-color:var(--accent-2); background:#fff; }
+  .cats { display:grid; gap:4px; }
+  .cat-row { display:grid; grid-template-columns:30px 1fr auto; gap:8px; align-items:center; padding:5px 6px; border-radius:8px; cursor:pointer; background:none; border:none; text-align:left; width:100%; }
+  .cat-row:hover { background:var(--soft); }
+  .cat-row.off { opacity:.35; }
+  .cat-row .code { font-size:10.5px; font-weight:700; text-align:center; border-radius:6px; padding:2px 0; background:var(--cb); color:var(--ci); }
+  .cat-row .nm { font-size:13px; display:grid; gap:3px; }
+  .cat-row .mini { height:4px; border-radius:4px; background:var(--line); overflow:hidden; }
+  .cat-row .mini i { display:block; height:100%; background:var(--c); }
+  .cat-row .ct { font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; min-width:18px; text-align:right; }
+  .doc-open { display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--ink); background:var(--soft); border:1.5px solid var(--line); border-radius:12px; padding:12px 14px; font-weight:600; font-size:14px; transition:border-color .15s, background .15s; }
+  .doc-open:hover { border-color:var(--accent-2); background:#fff; }
+  .doc-open svg { flex:none; }
+  .doc-open span { flex:1; min-width:0; }
+  .doc-edit { margin-top:8px; background:none; border:none; color:var(--muted); font-size:12px; cursor:pointer; text-decoration:underline; padding:0; }
+  .doc-edit:hover { color:var(--ink); }
+  .quick { display:flex; gap:6px; margin-right:4px; }
+  .icon-btn { width:38px; height:38px; border-radius:50%; background:var(--paper); border:1.5px solid var(--line); display:grid; place-items:center; transition:transform .15s, border-color .15s; }
+  .icon-btn:hover { transform:translateY(-2px); border-color:var(--faint); }
+  .icon-btn svg { width:21px; height:21px; display:block; }
+  .hint { font-size:12px; color:var(--muted); line-height:1.5; }
+
+  /* ---------- janelas ---------- */
+  .overlay { position:fixed; inset:0; z-index:1000; background:rgba(40,22,22,.38); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); display:flex; align-items:flex-start; justify-content:center; padding:6vh 16px; overflow-y:auto; }
+  .dialog { position:relative; width:100%; max-width:480px; background:var(--paper); border-radius:22px; box-shadow:0 30px 80px rgba(40,20,20,.3); padding:28px; margin:auto 0; }
+  .dialog.wide { max-width:700px; }
+  .dialog h2 { font-family:var(--display); font-weight:500; font-size:26px; margin-bottom:6px; }
+  .dialog .intro { font-size:13.5px; color:var(--muted); line-height:1.6; margin-bottom:22px; }
+  .x { position:absolute; top:16px; right:16px; width:34px; height:34px; border-radius:50%; border:none; background:var(--soft); cursor:pointer; font-size:16px; color:var(--muted); }
+  .x:hover { color:var(--ink); }
+  .field { display:grid; gap:7px; margin-bottom:16px; }
+  .field > span { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .input { width:100%; border:1.5px solid var(--line); border-radius:11px; padding:10px 13px; font:14px var(--body); color:var(--ink); background:var(--soft); outline:none; }
+  .input:focus { border-color:var(--accent-2); background:#fff; }
+  textarea.input { resize:vertical; line-height:1.5; }
+  .opts { display:flex; flex-wrap:wrap; gap:6px; }
+  .opt { border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:5px 11px; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .opt[aria-pressed="true"] { background:var(--cb, var(--accent)); color:var(--ci, #fff); border-color:var(--c, var(--accent)); }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; margin-top:8px; }
+  .actions .left { margin-right:auto; display:flex; gap:8px; }
+  .btn { border-radius:11px; padding:10px 18px; font-size:13.5px; font-weight:600; cursor:pointer; border:1.5px solid var(--ink); background:transparent; }
+  .btn.primary { background:var(--ink); color:#fff; }
+  .btn.primary:hover { background:#4a3333; }
+  .btn.ghost { border-color:var(--line); }
+  .btn.ghost:hover { border-color:var(--faint); }
+  .btn.danger { border-color:#fca5a5; color:#b91c1c; background:#fff5f5; }
+  .btn:disabled { opacity:.5; cursor:default; }
+
+  .sec { margin-bottom:26px; }
+  .sec h3 { font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); padding-bottom:8px; margin-bottom:12px; border-bottom:1px solid var(--line); }
+  .catdef { display:grid; grid-template-columns:44px 1fr; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); }
+  .catdef:last-child { border-bottom:none; }
+  .catdef .code { font-size:11px; font-weight:700; border-radius:999px; padding:3px 0; text-align:center; background:var(--cb); color:var(--ci); align-self:start; margin-top:2px; }
+  .catdef b { display:block; font-size:14px; margin-bottom:2px; }
+  .catdef p { font-size:13px; color:#5c4a48; line-height:1.6; margin-bottom:5px; }
+  .catdef small { font-size:12px; background:var(--soft); border-radius:6px; padding:3px 8px; display:inline-block; }
+  .rules { display:grid; gap:8px; }
+  .rules p { font-size:14px; line-height:1.65; color:#4a3a38; padding-left:18px; position:relative; }
+  .rules p::before { content:"—"; position:absolute; left:0; color:var(--faint); }
+  .list { display:grid; gap:8px; }
+  .item { background:var(--soft); border-radius:12px; padding:11px 14px; font-size:13.5px; line-height:1.55; }
+  .item .who { font-size:12px; font-weight:700; margin-bottom:3px; }
+  .item .who span { color:var(--muted); font-weight:500; }
+  .todo { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:start; }
+  .todo input { margin-top:4px; accent-color:var(--accent); width:16px; height:16px; cursor:pointer; }
+  .todo.done span { text-decoration:line-through; color:var(--muted); }
+  .todo button { background:none; border:none; color:var(--faint); cursor:pointer; font-size:14px; }
+  .todo button:hover { color:#b91c1c; }
+  .row { display:flex; gap:8px; }
+
+  /* ---------- telas menores ---------- */
+  @media (max-width:1100px) { .layout { grid-template-columns:minmax(0,1fr) 290px; } }
+  @media (max-width:960px) {
+    body { min-height:auto; }
+    .top, .months { padding-left:16px; padding-right:16px; }
+    .layout { display:block; padding:4px 16px 40px; }
+    .stage { grid-template-columns:minmax(0,1fr); }
+    .stage .nav-btn { position:absolute; z-index:35; top:28px; width:36px; height:36px; font-size:18px; }
+    #prev { left:8px; } #next { right:8px; }
+    .book { height:78vh; min-height:520px; }
+    .sheet-head { padding:30px 52px 12px; flex-direction:column; align-items:center; text-align:center; }
+    .sheet-meta { justify-items:center; text-align:center; }
+    .dots { justify-content:center; }
+    .edge.left { left:0; } .edge.right { right:0; }
+    .side { margin-top:22px; overflow:visible; }
+  }
+  @media (max-width:620px) {
+    .grid { padding:0 6px 8px; }
+    .dow, .week { grid-template-columns:repeat(7, minmax(0,1fr)) 28px; }
+    .dow div { padding:4px 2px; font-size:9.5px; text-align:center; }
+    .day { padding:3px 2px 20px; }
+    .day .num { font-size:11px; min-width:18px; height:18px; }
+    .pill { font-size:9.5px; padding:2px 3px 2px 4px; border-left-width:2px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; }
+    .pill .fmt { display:none; }
+    .wk { font-size:0; } .wk b { width:22px; height:22px; font-size:12px; }
+    .brand h1 { font-size:19px; }
+  }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <a class="back" href="../" title="Abrir o calendário de 2026">← 2026</a>
+    <div>
+      <div class="eyebrow">Selfcare by Pri Buiar</div>
+      <h1>Calendário editorial <em>2027</em></h1>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="save-status" class="save" aria-live="polite"></span>
+    <nav class="quick" aria-label="Atalhos">
+      <a class="icon-btn" href="https://www.instagram.com/selfcarebypribuiar/" target="_blank" rel="noopener" title="Instagram" aria-label="Instagram">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".3" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#ig)"/><rect x="6" y="6" width="12" height="12" rx="3.6" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="2.9" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="15.6" cy="8.4" r=".95" fill="#fff"/></svg>
+      </a>
+      <a class="icon-btn" href="https://www.tiktok.com/@selfcarebypribuiar" target="_blank" rel="noopener" title="TikTok" aria-label="TikTok">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#111"/><g transform="translate(-.4 .2)"><path fill="#25f4ee" d="M13.1 4.6h2.5c.2 1.8 1.3 3 3.2 3.2v2.5c-1.2 0-2.3-.4-3.2-.9v5.3a4.4 4.4 0 1 1-4.4-4.4l.7.1v2.6a1.9 1.9 0 1 0 1.2 1.7z"/></g><g transform="translate(.5 .7)"><path fill="#fe2c55" d="M13.1 4.6h2.5c.2 1.8 1.3 3 3.2 3.2v2.5c-1.2 0-2.3-.4-3.2-.9v5.3a4.4 4.4 0 1 1-4.4-4.4l.7.1v2.6a1.9 1.9 0 1 0 1.2 1.7z"/></g><path fill="#fff" d="M13.1 4.6h2.5c.2 1.8 1.3 3 3.2 3.2v2.5c-1.2 0-2.3-.4-3.2-.9v5.3a4.4 4.4 0 1 1-4.4-4.4l.7.1v2.6a1.9 1.9 0 1 0 1.2 1.7z" transform="translate(.05 .45)"/></svg>
+      </a>
+      <a class="icon-btn" href="https://www.youtube.com/@PriBuiarSelfcare" target="_blank" rel="noopener" title="YouTube" aria-label="YouTube">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="5" width="21" height="14.5" rx="4.2" fill="#ff0000"/><path fill="#fff" d="M10 8.9v6.7l5.8-3.35z"/></svg>
+      </a>
+      <a class="icon-btn" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener" title="Google Drive" aria-label="Google Drive">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#0f9d58" d="M8.3 3.5 1.4 15.4l3.6 6.1 6.9-11.9z"/><path fill="#f4b400" d="M8.3 3.5h7.3l6.9 11.9h-7.3z"/><path fill="#4285f4" d="M5 21.5h13.9l3.6-6.1H8.6z"/></svg>
+      </a>
+      <a class="icon-btn" href="https://pribuiar.com.br/" target="_blank" rel="noopener" title="Site" aria-label="Site">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#7d4a4a"/><g fill="none" stroke="#fff" stroke-width="1.5"><circle cx="12" cy="12" r="6.5"/><ellipse cx="12" cy="12" rx="2.8" ry="6.5"/><path d="M5.5 12h13M6.6 8.6h10.8M6.6 15.4h10.8"/></g></svg>
+      </a>
+      <a class="icon-btn" href="https://app.hotmart.com/" target="_blank" rel="noopener" title="Hotmart" aria-label="Hotmart">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#f04e23"/><path fill="#fff" d="M12.9 5c.5 2.4-1 3.6-2.2 5-1.1 1.2-1.9 2.4-1.9 4a3.6 3.6 0 0 0 7.2.2c0-1.4-.6-2.4-1.4-3.2.1 1.1-.3 1.8-1.1 2.2.6-2.5-.1-5.6-.6-8.2z"/></svg>
+      </a>
+    </nav>
+    <button class="chip-btn" data-open="entenda">Entenda</button>
+    <button class="chip-btn" data-open="estrategia">Estratégia</button>
+    <button class="chip-btn" data-open="sugestoes">Sugestões</button>
+    <button class="chip-btn" data-open="todo">To-do</button>
+  </div>
+</header>
+
+<nav class="months" id="month-strip" aria-label="Meses de 2027" hidden></nav>
+
+<div id="loading"><div class="spin"></div>Carregando calendário…</div>
+<div id="error-box" hidden></div>
+
+<main class="layout" id="app" hidden>
+  <section class="stage" id="stage">
+    <button class="nav-btn" id="prev" aria-label="Mês anterior">‹</button>
+    <div class="book" id="book">
+      <div class="under u2"></div><div class="under"></div>
+      <div class="rings"></div>
+    </div>
+    <button class="nav-btn" id="next" aria-label="Próximo mês">›</button>
+    <div class="edge left" id="edge-prev"></div>
+    <div class="edge right" id="edge-next"></div>
+  </section>
+
+  <aside class="side" id="side">
+    <div class="card">
+      <h3 id="doc-title">Doc do mês</h3>
+      <div id="doc-view"></div>
+    </div>
+    <div class="card">
+      <h3>Observações do mês <span id="obs-status"></span></h3>
+      <textarea class="obs" id="obs" placeholder="Datas comemorativas, campanhas, ideias, combinados…"></textarea>
+    </div>
+    <div class="card">
+      <h3>Categorias no mês <span>clique para mostrar/ocultar</span></h3>
+      <div class="cats" id="cats"></div>
+    </div>
+    <div class="card">
+      <p class="hint"><b>Como usar:</b> arraste os cards entre os dias. Para levar um card para outro mês, arraste até a borda da folha (ela vira sozinha) ou solte em cima do mês na faixa lá em cima. Clique num card para editar, duplicar ou excluir. Use ← e → do teclado para passar as folhas.</p>
+    </div>
+  </aside>
+</main>
+
+<!-- janela: card -->
+<div class="overlay" id="card-modal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="card-title">
+    <button class="x" data-close aria-label="Fechar">✕</button>
+    <h2 id="card-title">Novo card</h2>
+    <p class="intro" id="card-sub"></p>
+    <label class="field"><span>Texto do card</span><input class="input" id="f-label" placeholder="Ex: MI — Nome da convidada 1/5 (lançamento)"></label>
+    <div class="field"><span>Categoria</span><div class="opts" id="f-cat"></div></div>
+    <div class="field"><span>Formato</span><div class="opts" id="f-fmt"></div></div>
+    <label class="field"><span>Data</span><input class="input" type="date" id="f-date" min="2027-01-01" max="2027-12-31"></label>
+    <div class="actions">
+      <div class="left"><button class="btn danger" id="f-del">Excluir</button><button class="btn ghost" id="f-dup">Duplicar</button></div>
+      <button class="btn ghost" data-close>Cancelar</button>
+      <button class="btn primary" id="f-save">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- janela: entenda -->
+<div class="overlay" id="entenda" hidden>
+  <div class="dialog wide" role="dialog" aria-modal="true">
+    <button class="x" data-close aria-label="Fechar">✕</button>
+    <h2>Entenda o calendário</h2>
+    <p class="intro">Selfcare by Pri Buiar · Calendário editorial 2027 · As categorias estruturam os tipos de conteúdo produzidos para a plataforma e as redes sociais.</p>
+    <div class="sec"><h3>Categorias de conteúdo</h3><div id="catdefs"></div></div>
+  </div>
+</div>
+
+<!-- janela: estratégia -->
+<div class="overlay" id="estrategia" hidden>
+  <div class="dialog wide" role="dialog" aria-modal="true">
+    <button class="x" data-close aria-label="Fechar">✕</button>
+    <h2>Estratégia de conteúdo</h2>
+    <p class="intro">Selfcare by Pri Buiar · Instagram</p>
+    <div class="sec"><h3>Objetivo</h3><div class="rules">
+      <p>Transformar seguidoras em assinantes da plataforma. O Instagram é o canal de aquisição: cada peça de conteúdo existe para mover a mulher de fora para dentro da comunidade.</p>
+    </div></div>
+    <div class="sec"><h3>O problema que estávamos resolvendo</h3><div class="rules">
+      <p>O conteúdo tem qualidade. O que estava quebrado era o ciclo de divulgação: peças novas entravam antes das anteriores serem absorvidas, competindo entre si. O resultado é que nenhuma entregava o impacto que poderia.</p>
+      <p>Além disso, o conteúdo falava bem para quem já é da comunidade, mas pressupunha contexto que a mulher de fora não tem. O perfil estava nutrido para dentro e fechado para fora. Isso limitava o crescimento diretamente.</p>
+    </div></div>
+    <div class="sec"><h3>A virada estratégica</h3><div class="rules">
+      <p>Cada entrevista MI ganha duas semanas de atenção, com 4 posts distribuídos com intensidade. Só então entra o próximo conteúdo principal. Menos lançamentos simultâneos significa que cada entrega chega para mais gente, é melhor consumida e gera mais impacto.</p>
+      <p>Cerca de 2 meses depois, um post de manutenção retoma o tema da entrevista com gancho novo: função de curadoria, não de preenchimento de calendário.</p>
+      <p>Para crescer, parte do conteúdo é desenhada para quem ainda não conhece a marca: Reels que abrem com uma dor real e universal (esgotamento, solidão no autocuidado, saúde feminina ignorada) sem pressupor que a pessoa sabe o que é o Selfcare ou quem é a Pri. A mulher de fora precisa se reconhecer no conteúdo antes de entender o que está sendo oferecido.</p>
+    </div></div>
+    <div class="sec"><h3>O papel da Pri</h3><div class="rules">
+      <p>Pri é a curadora editorial do perfil, não influencer nem especialista técnica. Ela aparece como a voz que seleciona, conecta e revisita. Quando ela fala, ancora o posicionamento da marca. Quando passa a palavra para especialistas ou membros, ela é a razão pela qual vale a pena ouvir.</p>
+    </div></div>
+    <div class="sec"><h3>Padrão de execução</h3><div class="rules">
+      <p>Hook em texto nos primeiros 2 segundos de todo Reel</p>
+      <p>Legenda em português primeiro</p>
+      <p>CTA com desejo construído antes da chamada para a plataforma</p>
+      <p>Nenhuma peça entra no calendário para preencher espaço</p>
+      <p>3 posts por semana no feed · Stories diários · Consistência acima de volume</p>
+    </div></div>
+  </div>
+</div>
+
+<!-- janela: sugestões -->
+<div class="overlay" id="sugestoes" hidden>
+  <div class="dialog wide" role="dialog" aria-modal="true">
+    <button class="x" data-close aria-label="Fechar">✕</button>
+    <h2>Sugestões</h2>
+    <p class="intro">Espaço aberto para ideias, ajustes e observações. Tudo fica salvo e visível para o time.</p>
+    <div class="sec"><h3>Nova sugestão</h3>
+      <div class="list">
+        <input class="input" id="sug-autor" placeholder="Seu nome (opcional)">
+        <textarea class="input" id="sug-texto" rows="4" placeholder="Escreva sua sugestão aqui…"></textarea>
+        <div class="actions"><button class="btn primary" id="sug-btn">Enviar sugestão</button></div>
+      </div>
+    </div>
+    <div class="sec"><h3>Sugestões recebidas</h3><div class="list" id="sug-list"></div></div>
+  </div>
+</div>
+
+<!-- janela: to-do -->
+<div class="overlay" id="todo" hidden>
+  <div class="dialog wide" role="dialog" aria-modal="true">
+    <button class="x" data-close aria-label="Fechar">✕</button>
+    <h2>To-do</h2>
+    <p class="intro">Itens pendentes para o calendário. Dê check conforme forem sendo resolvidos. A lista é a mesma do calendário de 2026.</p>
+    <div class="sec"><h3>Adicionar item</h3>
+      <div class="row"><input class="input" id="todo-novo" placeholder="Descreva o que precisa ser feito…"><button class="btn primary" id="todo-add">Adicionar</button></div>
+    </div>
+    <div class="sec"><h3>Pendentes</h3><div class="list" id="todo-pend"></div></div>
+    <div class="sec" id="todo-done-sec" hidden><h3>Concluídos</h3><div class="list" id="todo-done"></div></div>
+  </div>
+</div>
+
+<script>
+/* ===== Configuração: mesma planilha e mesmo Apps Script do calendário de 2026 ===== */
+const SHEET_ID = "1ccXJWkewhmz7a03kX8YXopRA7zSPhZcB3ydm67NaYxM";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyGX3lPPUAF10CW3VDOTWuUS2UBwFZEsRpW4HRtT0U1zPomHou5pIc2R-O7j3yMBhQy_g/exec";
+const YEAR = 2027;
+
+const CATS = {
+  MI:{label:"Mulheres inspiradoras",   c:"#00875a", cb:"#d1fae5", ci:"#065f46"},
+  CL:{label:"Clube do livro",          c:"#7c3aed", cb:"#ede9fe", ci:"#5b21b6"},
+  ME:{label:"Papo com especialista",   c:"#ea580c", cb:"#ffedd5", ci:"#9a3412"},
+  RE:{label:"Receita",                 c:"#db2777", cb:"#fce7f3", ci:"#9d174d"},
+  TC:{label:"Treine comigo",           c:"#0e7490", cb:"#e0f4f7", ci:"#0f4c5c"},
+  DP:{label:"Depoimento",              c:"#e11d48", cb:"#fef2f2", ci:"#7f1d1d"},
+  RW:{label:"Review",                  c:"#78716c", cb:"#f5f5f4", ci:"#44403c"},
+  RS:{label:"Respiro",                 c:"#dc2626", cb:"#fee2e2", ci:"#991b1b"},
+  EV:{label:"Evento anual",            c:"#b7791f", cb:"#fdf0d5", ci:"#7a4a0c"},
+};
+const CAT_INFO = {
+  MI:["Entrevistas conduzidas pela Pri com mulheres que inspiram, trazendo histórias, aprendizados e visões de mundo.","4 entrevistas no ano · 5 posts cada: 4 ao longo de 2 semanas + 1 manutenção ~2 meses depois"],
+  CL:["Encontro virtual da comunidade para troca de ideias, interpretações e experiências sobre a leitura de um livro.","3 posts: divulgação → lançamento → citação"],
+  ME:["Papo com profissionais convidados sobre temas específicos, com conteúdo completo disponível na plataforma.","3 posts: divulgação → lançamento na plataforma → citação do profissional"],
+  RE:["Pri convida um especialista ou entusiasta para preparar e compartilhar receitas saudáveis: conteúdo leve de descoberta e pertencimento.","2 posts por receita: lançamento na plataforma + manutenção"],
+  TC:["Atividade física: exercícios, lutas, yoga ou outras modalidades conduzidas por especialistas. Conteúdo de valor e descoberta.","2 posts por treino: lançamento na plataforma + manutenção"],
+  DP:["Relato real de transformação de membros da comunidade: prova social específica e humana.","1 por mês"],
+  RW:["Retomada de conteúdos já disponíveis na plataforma com gancho novo.",""],
+  RS:["Conteúdos leves e compartilháveis (frases, citações, reflexões), sempre acompanhados de música. Dão leveza ao ritmo sem quebrar a consistência.",""],
+  EV:["Eventos que acontecem uma vez por ano, como o encontro de aniversário do Selfcare.","Divulgação antes, cobertura no dia e retrospectiva depois"],
+};
+const FORMATS = ["Reels","Carrossel","Post vídeo","Post foto"];
+const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const SHORT = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const DOW = ["dom","seg","ter","qua","qui","sex","sáb"];
+const META_SEMANA = 3;
+const OBS_SEP = "⏎";
+
+/* ===== utilidades ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const ds = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], +m[2]-1, +m[3], 12) : null; };
+const catOf = k => CATS[k] || CATS.RS;
+const catVars = k => { const c = catOf(k); return `--c:${c.c};--cb:${c.cb};--ci:${c.ci}`; };
+const fmtDay = d => `${d.getDate()}/${SHORT[d.getMonth()]}`;
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function parseCSV(text) {
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"') { if (text[i+1] === '"') { cur += '"'; i++; } else q = false; }
+      else cur += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cur); cur = ""; }
+    else if (ch === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; }
+    else if (ch !== "\r") cur += ch;
+  }
+  if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+async function fetchSheet(name) {
+  const res = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}`, {cache:"no-store"});
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return parseCSV(await res.text()).slice(1);
+}
+function post(payload) {
+  return fetch(APPS_SCRIPT_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+}
+let statusTimer;
+function setStatus(cls, msg) {
+  const el = $("#save-status"); clearTimeout(statusTimer);
+  el.className = "save " + cls; el.textContent = msg;
+  if (cls === "saved") statusTimer = setTimeout(() => { el.className = "save"; el.textContent = ""; }, 2500);
+}
+
+/* ===== dados dos cards =====
+   A planilha guarda os cards de todos os anos juntos (2026 e 2027).
+   Esta página mostra só 2027, mas sempre grava a lista completa, para não apagar nada de 2026. */
+let serverEvents = [];   // última versão conhecida da planilha
+let events = [];         // o que a tela mostra (planilha + alterações ainda não gravadas)
+let pending = [];        // alterações na fila de gravação
+let remap = {};          // ids trocados por conflito com outra pessoa
+let lastSync = 0, lastIssued = 0;
+
+async function fetchEvents() {
+  const rows = await fetchSheet("eventos");
+  return rows.filter(r => r[0] && r[0].trim()).map(r => ({
+    id: parseInt(r[0]), date: (r[1]||"").trim(), label: (r[2]||"").trim(), cat: (r[3]||"").trim(), fmt: (r[4]||"").trim(),
+  }));
+}
+const maxId = list => list.reduce((m, e) => Number.isFinite(e.id) && e.id > m ? e.id : m, 0);
+const rid = id => remap[id] ?? id;
+function applyOp(list, op) {
+  list = list.map(e => ({...e}));
+  if (op.t === "add") {
+    let id = op.ev.id;
+    if (list.some(e => e.id === id)) {
+      if (remap[id] && !list.some(e => e.id === remap[id])) id = remap[id];
+      else { const n = Math.max(maxId(list), lastIssued) + 1; remap[id] = n; lastIssued = n; id = n; }
+    }
+    list.push({...op.ev, id});
+  } else if (op.t === "upd") {
+    const e = list.find(x => x.id === rid(op.id)); if (e) Object.assign(e, op.fields);
+  } else if (op.t === "del") {
+    list = list.filter(x => x.id !== rid(op.id));
+  }
+  return list;
+}
+function recompute() { events = pending.reduce(applyOp, serverEvents); }
+function newId() { lastIssued = Math.max(maxId(serverEvents), maxId(events), lastIssued) + 1; return lastIssued; }
+
+let chain = Promise.resolve();
+function commit(op) {
+  pending.push(op); recompute(); refresh();
+  chain = chain.then(saveNext);
+}
+async function saveNext() {
+  const op = pending[0]; if (!op) return;
+  setStatus("saving", "salvando…");
+  let base = serverEvents;
+  if (Date.now() - lastSync > 20000) { try { base = await fetchEvents(); lastSync = Date.now(); } catch (e) { /* segue com a versão conhecida */ } }
+  const next = applyOp(base, op);
+  if (!next.length || next.length < base.length - 1) {          // trava de segurança: nunca apagar a planilha
+    pending.shift(); recompute(); refresh();
+    setStatus("error", "não salvo: algo parecia errado, recarregue a página"); return;
+  }
+  try {
+    await post({action:"replace", events:next});
+    serverEvents = next; lastSync = Date.now(); pending.shift(); recompute(); refresh();
+    if (!pending.length) setStatus("saved", "salvo");
+  } catch (e) {
+    pending.shift(); recompute(); refresh();
+    setStatus("error", "erro ao salvar: verifique a internet e tente de novo");
+  }
+}
+
+/* ===== observações ===== */
+let obsMap = {};
+async function loadObs() {
+  try {
+    const rows = await fetchSheet("observacoes"); obsMap = {};
+    rows.filter(r => r[0]).forEach(r => { obsMap[r[0].trim()] = (r[1]||"").split(OBS_SEP).join("\n"); });
+  } catch (e) { obsMap = {}; }
+}
+const mesKey = m => `${YEAR}-${pad(m+1)}`;
+let obsTimer, obsSaved = {};
+async function saveObs(mes, texto) {
+  if ((obsSaved[mes] ?? obsMap[mes] ?? "") === texto) return;
+  obsMap[mes] = texto; obsSaved[mes] = texto;
+  const st = $("#obs-status"); st.textContent = "salvando…";
+  try {
+    await post({action:"saveObs", mes, texto:texto.replace(/\r?\n/g, OBS_SEP)});
+    if (cur === +mes.slice(5) - 1) { st.textContent = "salvo"; setTimeout(() => { if (st.textContent === "salvo") st.textContent = ""; }, 2000); }
+  } catch (e) { obsSaved[mes] = undefined; st.textContent = "erro ao salvar"; }
+}
+
+/* ===== doc do mês: o link fica na aba "observacoes", com a chave doc-AAAA-MM ===== */
+let docEditing = false, docMonth = -1;
+const DOC_ICON = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path fill="#a1c2fa" d="M14 2v6h6z"/><path fill="#fff" d="M8 12h8v1.4H8zm0 3h8v1.4H8zm0 3h5.5v1.4H8z"/></svg>`;
+function renderDoc() {
+  if (docMonth !== cur) { docEditing = false; docMonth = cur; }
+  const input = $("#doc-input");
+  if (input && document.activeElement === input) return;
+  const url = obsMap["doc-" + mesKey(cur)] || "";
+  $("#doc-title").textContent = `Doc de ${MONTHS[cur]}`;
+  $("#doc-view").innerHTML = url && !docEditing
+    ? `<a class="doc-open" href="${esc(url)}" target="_blank" rel="noopener">${DOC_ICON}<span>Abrir doc de ${MONTHS[cur].toLowerCase()}</span>↗</a><button class="doc-edit" id="doc-change">trocar link</button>`
+    : `<div class="row"><input class="input" id="doc-input" type="url" placeholder="Cole aqui o link do doc" value="${esc(url)}"><button class="btn primary" id="doc-save">Salvar</button></div>`;
+}
+async function saveDoc() {
+  let url = ($("#doc-input")?.value || "").trim();
+  if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
+  const key = "doc-" + mesKey(cur), prev = obsMap[key] || "";
+  obsMap[key] = url; docEditing = false; $("#doc-input")?.blur(); renderDoc();
+  if (url === prev) return;
+  setStatus("saving", "salvando…");
+  try { await post({action:"saveObs", mes:key, texto:url}); setStatus("saved", "salvo"); }
+  catch (e) { obsMap[key] = prev; renderDoc(); setStatus("error", "erro ao salvar o link do doc"); }
+}
+$("#doc-view").addEventListener("click", e => {
+  if (e.target.id === "doc-change") { docEditing = true; renderDoc(); $("#doc-input").focus(); $("#doc-input").select(); }
+  if (e.target.id === "doc-save") saveDoc();
+});
+$("#doc-view").addEventListener("keydown", e => { if (e.target.id === "doc-input" && e.key === "Enter") saveDoc(); });
+
+/* ===== estado da tela ===== */
+let cur = 0, animating = false, needsRender = false;
+const hiddenCats = new Set();
+const yearEvents = () => events.filter(e => e.date.startsWith(YEAR + "-") && parseDate(e.date));
+function eventMap() {
+  const map = {};
+  events.forEach(e => { (map[e.date] ||= []).push(e); });
+  return map;
+}
+function monthGrid(m) {
+  const first = new Date(YEAR, m, 1, 12), start = first.getDay();
+  const days = new Date(YEAR, m + 1, 0).getDate(), weeks = Math.ceil((start + days) / 7);
+  const cells = [];
+  for (let i = 0; i < weeks * 7; i++) cells.push(new Date(YEAR, m, 1 - start + i, 12));
+  return {weeks, cells, days};
+}
+
+/* ===== folha do mês ===== */
+function buildSheet(m) {
+  const map = eventMap(), {weeks, cells} = monthGrid(m), todayS = ds(new Date());
+  const monthEvs = yearEvents().filter(e => parseDate(e.date).getMonth() === m);
+  const sheet = document.createElement("div"); sheet.className = "sheet"; sheet.dataset.m = m;
+  const dots = monthEvs.slice().sort((a,b) => a.date.localeCompare(b.date)).map(e => `<i style="background:${catOf(e.cat).c}" title="${esc(e.cat)}"></i>`).join("");
+  sheet.innerHTML = `<div class="holes"></div>
+    <div class="sheet-head">
+      <div class="sheet-title"><span class="mn">${MONTHS[m]}</span><span class="yr">${YEAR}</span></div>
+      <div class="sheet-meta"><div><strong>${monthEvs.length}</strong> post${monthEvs.length !== 1 ? "s" : ""}</div><div class="dots">${dots}</div></div>
+    </div>
+    <div class="grid"><div class="dow">${DOW.map(d => `<div>${d}</div>`).join("")}<div title="posts na semana (meta: ${META_SEMANA})">sem.</div></div><div class="weeks" style="grid-template-rows:repeat(${weeks},minmax(0,1fr))"></div></div>`;
+  const wrap = sheet.querySelector(".weeks");
+  for (let w = 0; w < weeks; w++) {
+    const row = document.createElement("div"); row.className = "week"; let count = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = cells[w*7 + i], s = ds(d), inMonth = d.getMonth() === m, evs = map[s] || [];
+      count += evs.length;
+      const day = document.createElement("div");
+      day.className = "day" + (inMonth ? "" : " other") + (i === 0 || i === 6 ? " wknd" : "") + (s === todayS ? " today" : "");
+      day.innerHTML = `<span class="num">${d.getDate()}</span>`;
+      if (inMonth) {
+        day.dataset.date = s;
+        evs.forEach(ev => day.appendChild(makePill(ev)));
+        const add = document.createElement("button"); add.className = "add"; add.textContent = "+"; add.title = "Novo card neste dia"; add.setAttribute("aria-label", `Novo card em ${fmtDay(d)}`);
+        add.addEventListener("click", () => openCard("new", {date:s}));
+        day.appendChild(add);
+        day.addEventListener("dblclick", e => { if (e.target === day || e.target.classList.contains("num")) openCard("new", {date:s}); });
+      }
+      row.appendChild(day);
+    }
+    const st = count >= META_SEMANA ? "ok" : count === META_SEMANA - 1 ? "warn" : "bad";
+    row.insertAdjacentHTML("beforeend", `<div class="wk ${st}" title="${count} post(s) nesta semana · meta ${META_SEMANA}"><b>${count}</b>/${META_SEMANA}</div>`);
+    wrap.appendChild(row);
+  }
+  return sheet;
+}
+function makePill(ev) {
+  const p = document.createElement("div");
+  p.className = "pill"; p.dataset.id = ev.id; p.style.cssText = catVars(ev.cat);
+  p.tabIndex = 0; p.setAttribute("role", "button"); p.title = `${ev.cat} · ${ev.label}${ev.fmt ? " · " + ev.fmt : ""}`;
+  if (hiddenCats.has(ev.cat)) p.hidden = true;
+  if (ev.fmt) { const f = document.createElement("span"); f.className = "fmt"; f.textContent = ev.fmt; p.appendChild(f); }
+  p.appendChild(document.createTextNode(ev.label));
+  p.addEventListener("pointerdown", e => pillDown(e, ev, p));
+  p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openCard("edit", ev); } });
+  return p;
+}
+function currentSheet() { const s = $("#book").querySelectorAll(".sheet"); return s[s.length - 1]; }
+function renderSheetInPlace() {
+  const book = $("#book"), old = book.querySelectorAll(".sheet");
+  const s = buildSheet(cur); old.forEach(o => o.remove()); book.appendChild(s);
+}
+
+/* ===== virar a folha ===== */
+function go(target) {
+  if (target < 0 || target > 11 || target === cur || animating) return;
+  const book = $("#book"), from = currentSheet(), forward = target > cur;
+  cur = target; updateChrome();
+  const to = buildSheet(cur);
+  if (!from || reduceMotion()) { book.querySelectorAll(".sheet").forEach(o => o.remove()); book.appendChild(to); return; }
+  animating = true;
+  const done = () => { book.querySelectorAll(".sheet").forEach(o => { if (o !== to) o.remove(); }); to.style.zIndex = ""; animating = false; if (needsRender) { needsRender = false; renderSheetInPlace(); } if (dragging) checkEdge(lastPt.x, lastPt.y, true); };
+  if (forward) {
+    // a folha atual sobe e passa por cima dos aros, revelando o mês seguinte
+    book.insertBefore(to, from); from.style.zIndex = 5;
+    from.animate([{transform:"rotateX(0deg)", opacity:1, filter:"brightness(1)"}, {transform:"rotateX(100deg)", opacity:.6, filter:"brightness(.85)"}], {duration:620, easing:"cubic-bezier(.45,.05,.35,1)"}).onfinish = done;
+  } else {
+    // a folha do mês anterior desce por cima da atual
+    book.appendChild(to); to.style.zIndex = 5;
+    to.animate([{transform:"rotateX(100deg)", opacity:.6, filter:"brightness(.85)"}, {transform:"rotateX(0deg)", opacity:1, filter:"brightness(1)"}], {duration:620, easing:"cubic-bezier(.45,.05,.35,1)"}).onfinish = done;
+  }
+}
+
+/* ===== faixa de meses, painel lateral ===== */
+function updateChrome() {
+  $("#prev").disabled = cur === 0; $("#next").disabled = cur === 11;
+  const counts = Array(12).fill(0); yearEvents().forEach(e => counts[parseDate(e.date).getMonth()]++);
+  const max = Math.max(8, ...counts);
+  $("#month-strip").innerHTML = MONTHS.map((n, i) => `<button class="m-btn" data-m="${i}" ${i === cur ? 'aria-current="true"' : ""}>
+      <span class="lbl">${n.slice(0,3)}</span><span class="n">${counts[i]} post${counts[i] !== 1 ? "s" : ""}</span><span class="bar"><i style="width:${Math.round(counts[i]/max*100)}%"></i></span></button>`).join("");
+  try { history.replaceState(null, "", "#" + SHORT[cur]); } catch (e) {}
+  document.title = `${MONTHS[cur]} ${YEAR} · Calendário Selfcare`;
+  renderSide();
+}
+function renderSide() {
+  const obs = $("#obs"), key = mesKey(cur);
+  if (document.activeElement !== obs || obs.dataset.mes !== key) { obs.value = obsMap[key] || ""; obs.dataset.mes = key; }
+  const monthEvs = yearEvents().filter(e => parseDate(e.date).getMonth() === cur);
+  const byCat = {}; monthEvs.forEach(e => byCat[e.cat] = (byCat[e.cat] || 0) + 1);
+  const max = Math.max(1, ...Object.values(byCat));
+  $("#cats").innerHTML = Object.entries(CATS).map(([k, c]) => `<button class="cat-row${hiddenCats.has(k) ? " off" : ""}" data-cat="${k}" style="${catVars(k)}" aria-pressed="${!hiddenCats.has(k)}">
+      <span class="code">${k}</span><span class="nm">${c.label}<span class="mini"><i style="width:${(byCat[k]||0)/max*100}%"></i></span></span><span class="ct">${byCat[k] || 0}</span></button>`).join("");
+  renderDoc();
+}
+function refresh() { if (animating) needsRender = true; else renderSheetInPlace(); updateChrome(); }
+
+/* ===== arrastar (mouse e toque) ===== */
+let dragging = null, press = null, ghost = null, edgeTimer = null, edgeSide = null, lastPt = {x:0, y:0};
+function pillDown(e, ev, pill) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  press = {x:e.clientX, y:e.clientY, ev, pill, id:e.pointerId};
+  document.addEventListener("pointermove", pillMove);
+  document.addEventListener("pointerup", pillUp);
+  document.addEventListener("pointercancel", pillCancel);
+}
+function pillMove(e) {
+  if (!press || e.pointerId !== press.id) return;
+  lastPt = {x:e.clientX, y:e.clientY};
+  if (!dragging) {
+    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) return;
+    dragging = press.ev; press.pill.classList.add("dragging"); document.body.classList.add("dragging");
+    ghost = document.createElement("div"); ghost.className = "drag-ghost"; ghost.style.cssText = catVars(dragging.cat); ghost.textContent = dragging.label;
+    document.body.appendChild(ghost);
+    $("#edge-prev").textContent = cur > 0 ? `‹ ${MONTHS[cur-1]}` : ""; $("#edge-next").textContent = cur < 11 ? `${MONTHS[cur+1]} ›` : "";
+  }
+  ghost.style.left = (e.clientX + 14) + "px"; ghost.style.top = (e.clientY - 10) + "px";
+  document.querySelectorAll(".day.drop, .m-btn.drop-hover").forEach(d => d.classList.remove("drop", "drop-hover"));
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const day = el && el.closest(".day[data-date]"); if (day) day.classList.add("drop");
+  const mb = el && el.closest(".m-btn"); if (mb) mb.classList.add("drop-hover");
+  checkEdge(e.clientX, e.clientY);
+}
+function checkEdge(x, y, again) {
+  const book = $("#book").getBoundingClientRect(), zone = 70;
+  const inY = y > book.top && y < book.bottom;
+  const side = inY && x < book.left + zone ? "prev" : inY && x > book.right - zone ? "next" : null;
+  $("#edge-prev").classList.toggle("hot", side === "prev"); $("#edge-next").classList.toggle("hot", side === "next");
+  if (side === edgeSide && !again) return;
+  clearTimeout(edgeTimer); edgeSide = side;
+  if (side) edgeTimer = setTimeout(() => {
+    if (!dragging) return;
+    go(side === "prev" ? cur - 1 : cur + 1);
+    $("#edge-prev").textContent = cur > 0 ? `‹ ${MONTHS[cur-1]}` : ""; $("#edge-next").textContent = cur < 11 ? `${MONTHS[cur+1]} ›` : "";
+  }, again ? 900 : 650);
+}
+function endDrag() {
+  document.removeEventListener("pointermove", pillMove);
+  document.removeEventListener("pointerup", pillUp);
+  document.removeEventListener("pointercancel", pillCancel);
+  document.querySelectorAll(".day.drop, .m-btn.drop-hover").forEach(d => d.classList.remove("drop", "drop-hover"));
+  document.querySelectorAll(".pill.dragging").forEach(p => p.classList.remove("dragging"));
+  document.querySelectorAll(".edge").forEach(x => x.classList.remove("hot"));
+  document.body.classList.remove("dragging");
+  clearTimeout(edgeTimer); edgeSide = null;
+  if (ghost) { ghost.remove(); ghost = null; }
+  dragging = null; press = null;
+}
+function pillUp(e) {
+  if (!press || e.pointerId !== press.id) return;
+  if (!dragging) { const ev = press.ev; endDrag(); openCard("edit", ev); return; }
+  const ev = dragging, el = document.elementFromPoint(e.clientX, e.clientY);
+  const day = el && el.closest(".day[data-date]"), mb = el && el.closest(".m-btn");
+  endDrag();
+  if (day && day.dataset.date !== ev.date) commit({t:"upd", id:ev.id, fields:{date:day.dataset.date}});
+  else if (mb) {
+    // solto em cima de um mês da faixa: vai para o mesmo dia naquele mês (ou o último dia, se não existir)
+    const m = +mb.dataset.m, d = parseDate(ev.date), last = new Date(YEAR, m + 1, 0).getDate();
+    const nd = ds(new Date(YEAR, m, Math.min(d ? d.getDate() : 1, last), 12));
+    if (nd !== ev.date) { commit({t:"upd", id:ev.id, fields:{date:nd}}); go(m); setTimeout(() => flashDay(nd), 700); }
+  } else refresh();
+}
+function pillCancel() { endDrag(); refresh(); }
+function flashDay(s) { const d = document.querySelector(`.day[data-date="${s}"]`); if (d) { d.classList.remove("flash"); void d.offsetWidth; d.classList.add("flash"); } }
+
+/* ===== janela do card ===== */
+let cardMode = null, cardId = null, cardCat = "MI", cardFmt = "";
+function openCard(mode, ev = {}) {
+  cardMode = mode; cardId = mode === "edit" ? ev.id : null;
+  cardCat = CATS[ev.cat] ? ev.cat : "MI"; cardFmt = ev.fmt || "";
+  $("#card-title").textContent = mode === "edit" ? "Editar card" : "Novo card";
+  const d = parseDate(ev.date);
+  $("#card-sub").textContent = d ? `${DOW[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()].toLowerCase()}` : "";
+  $("#f-label").value = ev.label || ""; $("#f-date").value = ev.date || "";
+  $("#f-del").hidden = $("#f-dup").hidden = mode !== "edit";
+  renderOpts(); openOverlay("card-modal"); setTimeout(() => $("#f-label").focus(), 30);
+}
+function renderOpts() {
+  $("#f-cat").innerHTML = Object.entries(CATS).map(([k, c]) => `<button type="button" class="opt" data-cat="${k}" style="${catVars(k)}" aria-pressed="${k === cardCat}" title="${c.label}">${k} · ${c.label}</button>`).join("");
+  $("#f-fmt").innerHTML = ["", ...FORMATS].map(f => `<button type="button" class="opt" data-fmt="${esc(f)}" aria-pressed="${f === cardFmt}">${f || "não definido"}</button>`).join("");
+}
+$("#f-cat").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (b) { cardCat = b.dataset.cat; renderOpts(); } });
+$("#f-fmt").addEventListener("click", e => { const b = e.target.closest("[data-fmt]"); if (b) { cardFmt = b.dataset.fmt; renderOpts(); } });
+function saveCard() {
+  const label = $("#f-label").value.trim(), date = $("#f-date").value;
+  if (!label) { $("#f-label").focus(); return; }
+  if (!parseDate(date) || !date.startsWith(YEAR + "-")) { $("#f-date").focus(); return; }
+  const fields = {label, cat:cardCat, fmt:cardFmt, date};
+  if (cardMode === "edit") commit({t:"upd", id:cardId, fields});
+  else commit({t:"add", ev:{id:newId(), ...fields}});
+  closeOverlay("card-modal");
+  const m = parseDate(date).getMonth();
+  if (m !== cur) { go(m); setTimeout(() => flashDay(date), 700); } else flashDay(date);
+}
+$("#f-save").addEventListener("click", saveCard);
+$("#f-label").addEventListener("keydown", e => { if (e.key === "Enter") saveCard(); });
+$("#f-dup").addEventListener("click", () => {
+  const ev = {label:$("#f-label").value.trim(), cat:cardCat, fmt:cardFmt, date:$("#f-date").value};
+  closeOverlay("card-modal"); openCard("new", ev);
+});
+$("#f-del").addEventListener("click", () => {
+  if (!confirm("Excluir este card?")) return;
+  commit({t:"del", id:cardId}); closeOverlay("card-modal");
+});
+
+/* ===== janelas genéricas ===== */
+function openOverlay(id) { $("#" + id).hidden = false; document.body.style.overflow = "hidden"; }
+function closeOverlay(id) { $("#" + id).hidden = true; if (!document.querySelector(".overlay:not([hidden])")) document.body.style.overflow = ""; }
+document.querySelectorAll(".overlay").forEach(o => {
+  o.addEventListener("click", e => { if (e.target === o || e.target.closest("[data-close]")) closeOverlay(o.id); });
+});
+document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
+  const id = b.dataset.open; openOverlay(id);
+  if (id === "sugestoes") loadSugestoes();
+  if (id === "todo") loadTodo();
+}));
+$("#catdefs").innerHTML = Object.entries(CATS).map(([k, c]) => `<div class="catdef" style="${catVars(k)}"><span class="code">${k}</span><div><b>${c.label}</b><p>${CAT_INFO[k][0]}</p>${CAT_INFO[k][1] ? `<small>${CAT_INFO[k][1]}</small>` : ""}</div></div>`).join("");
+
+/* ===== sugestões (mesma aba da planilha de 2026) ===== */
+async function loadSugestoes() {
+  const list = $("#sug-list"); list.innerHTML = `<p class="hint">Carregando…</p>`;
+  try {
+    const items = (await fetchSheet("sugestoes")).filter(r => r[0] && r[1]).reverse();
+    list.innerHTML = items.length ? items.map(r => `<div class="item"><div class="who">${esc(r[2] || "Anônimo")} <span>· ${esc(r[3] || "")}</span></div>${esc(r[1]).replace(/\n/g, "<br>")}</div>`).join("")
+      : `<p class="hint">Nenhuma sugestão ainda. Seja a primeira!</p>`;
+  } catch (e) { list.innerHTML = `<p class="hint">Não foi possível carregar as sugestões.</p>`; }
+}
+$("#sug-btn").addEventListener("click", async () => {
+  const texto = $("#sug-texto").value.trim(), autor = $("#sug-autor").value.trim(), btn = $("#sug-btn");
+  if (!texto) return;
+  btn.disabled = true; btn.textContent = "Enviando…";
+  const now = new Date();
+  try {
+    await post({action:"addSugestao", id:Date.now(), texto, autor, data:`${now.getDate()}/${now.getMonth()+1}/${now.getFullYear()}`});
+    $("#sug-texto").value = ""; btn.textContent = "Enviada ✓"; setTimeout(loadSugestoes, 1500);
+  } catch (e) { btn.textContent = "Erro, tente de novo"; }
+  setTimeout(() => { btn.disabled = false; btn.textContent = "Enviar sugestão"; }, 2000);
+});
+
+/* ===== to-do (mesma aba da planilha de 2026) ===== */
+let todoItems = [], todoLoaded = false;
+async function loadTodo() {
+  $("#todo-pend").innerHTML = `<p class="hint">Carregando…</p>`;
+  try {
+    todoItems = (await fetchSheet("todo")).filter(r => r[0] && r[1]).map(r => ({id:r[0], texto:r[1], feito:String(r[2]).trim().toLowerCase() === "true"}));
+    todoLoaded = true; renderTodo();
+  } catch (e) { todoLoaded = false; $("#todo-pend").innerHTML = `<p class="hint">Não foi possível carregar.</p>`; }
+}
+function todoRow(t) {
+  return `<div class="item todo${t.feito ? " done" : ""}"><input type="checkbox" data-tg="${esc(t.id)}" ${t.feito ? "checked" : ""} aria-label="Concluído"><span>${esc(t.texto)}</span><button data-rm="${esc(t.id)}" title="Remover" aria-label="Remover">✕</button></div>`;
+}
+function renderTodo() {
+  const p = todoItems.filter(t => !t.feito), f = todoItems.filter(t => t.feito);
+  $("#todo-pend").innerHTML = p.length ? p.map(todoRow).join("") : `<p class="hint">Nenhum item pendente 🎉</p>`;
+  $("#todo-done-sec").hidden = !f.length; $("#todo-done").innerHTML = f.map(todoRow).join("");
+}
+function saveTodo() { if (todoLoaded) post({action:"replaceTodo", items:todoItems}).catch(() => setStatus("error", "erro ao salvar o to-do")); }
+$("#todo").addEventListener("change", e => { const id = e.target.dataset.tg; if (!id) return; const t = todoItems.find(x => String(x.id) === id); if (t) { t.feito = !t.feito; renderTodo(); saveTodo(); } });
+$("#todo").addEventListener("click", e => { const id = e.target.dataset.rm; if (!id) return; todoItems = todoItems.filter(x => String(x.id) !== id); renderTodo(); saveTodo(); });
+function addTodo() { const i = $("#todo-novo"), t = i.value.trim(); if (!t || !todoLoaded) return; todoItems.push({id:Date.now(), texto:t, feito:false}); i.value = ""; renderTodo(); saveTodo(); }
+$("#todo-add").addEventListener("click", addTodo);
+$("#todo-novo").addEventListener("keydown", e => { if (e.key === "Enter") addTodo(); });
+
+/* ===== eventos gerais ===== */
+$("#prev").addEventListener("click", () => go(cur - 1));
+$("#next").addEventListener("click", () => go(cur + 1));
+$("#month-strip").addEventListener("click", e => { const b = e.target.closest(".m-btn"); if (b) go(+b.dataset.m); });
+$("#cats").addEventListener("click", e => { const b = e.target.closest(".cat-row"); if (!b) return; const k = b.dataset.cat; hiddenCats.has(k) ? hiddenCats.delete(k) : hiddenCats.add(k); refresh(); });
+$("#obs").addEventListener("input", () => { const o = $("#obs"), k = o.dataset.mes; clearTimeout(obsTimer); obsTimer = setTimeout(() => saveObs(k, o.value), 1500); });
+$("#obs").addEventListener("blur", () => { const o = $("#obs"); clearTimeout(obsTimer); saveObs(o.dataset.mes, o.value); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { const o = [...document.querySelectorAll(".overlay:not([hidden])")].pop(); if (o) closeOverlay(o.id); return; }
+  if (document.querySelector(".overlay:not([hidden])") || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === "ArrowLeft") go(cur - 1);
+  if (e.key === "ArrowRight") go(cur + 1);
+});
+// deslizar o dedo para os lados troca de mês
+let swipe = null;
+$("#book").addEventListener("pointerdown", e => { if (e.pointerType === "touch" && !e.target.closest(".pill, button")) swipe = {x:e.clientX, y:e.clientY}; });
+$("#book").addEventListener("pointerup", e => {
+  if (!swipe) return; const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y; swipe = null;
+  if (Math.abs(dx) > 60 && Math.abs(dy) < 50) go(dx < 0 ? cur + 1 : cur - 1);
+});
+$("#book").addEventListener("pointercancel", () => { swipe = null; });
+// ao voltar para a aba, busca o que outras pessoas mudaram
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || pending.length || dragging || Date.now() - lastSync < 30000) return;
+  try { serverEvents = await fetchEvents(); lastSync = Date.now(); await loadObs(); recompute(); refresh(); } catch (e) {}
+});
+window.addEventListener("beforeunload", e => { if (pending.length) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ===== início ===== */
+async function init() {
+  try {
+    serverEvents = await fetchEvents(); lastSync = Date.now();
+    await loadObs(); recompute();
+    const h = SHORT.indexOf((location.hash || "").slice(1).toLowerCase()), now = new Date();
+    cur = h >= 0 ? h : now.getFullYear() === YEAR ? now.getMonth() : 0;
+    $("#loading").hidden = true; $("#app").hidden = false; $("#month-strip").hidden = false;
+    renderSheetInPlace(); updateChrome();
+  } catch (e) {
+    $("#loading").hidden = true; const box = $("#error-box"); box.hidden = false;
+    box.innerHTML = `<h3>Não consegui conectar à planilha</h3>Verifique se a planilha continua compartilhada como “Qualquer pessoa com o link pode ver” e se a aba se chama exatamente <code>eventos</code>.<br>Erro técnico: ${esc(e.message)}`;
+  }
+}
+init();
+</script>
+</body>
+</html>
