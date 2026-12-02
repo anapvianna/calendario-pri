@@ -64,9 +64,18 @@ function doPost(e) {
   return ContentService.createTextOutput(sincronizar(meses, 25000));
 }
 
-/** Abrir o link do app da Web no navegador também sincroniza (útil para testar) */
+/**
+ * ?links=1 devolve os links dos docs de cada mês para o calendário mostrar no quadro "Doc do mês"
+ * (a planilha guarda os meses como data, e o calendário não consegue ler essas linhas de texto sozinho).
+ * Sem parâmetro, abrir o link do app da Web no navegador sincroniza (útil para testar).
+ */
 function doGet(e) {
-  const meses = e && e.parameter && e.parameter.meses ? e.parameter.meses.split(',') : null;
+  const p = (e && e.parameter) || {};
+  if (p.links) {
+    return ContentService.createTextOutput(JSON.stringify(linksDosDocs(SpreadsheetApp.openById(PLANILHA_ID))))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  const meses = p.meses ? p.meses.split(',') : null;
   return ContentService.createTextOutput(sincronizar(meses, 25000));
 }
 
