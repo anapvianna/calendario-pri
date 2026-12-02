@@ -108,11 +108,11 @@
   .wk.ok b { background:var(--accent); color:#fff; }
   .wk.warn b, .wk.bad b { background:transparent; color:var(--muted); box-shadow:inset 0 0 0 1.5px var(--line); }
 
-  .pill { display:block; margin-top:4px; padding:5px 8px; border-radius:7px; background:var(--c); color:var(--ci); font-size:12px; font-weight:700; line-height:1.3;  cursor:grab; user-select:none; -webkit-user-select:none; touch-action:none; word-break:break-word; transition:transform .1s, box-shadow .1s; }
+  .pill { display:block; margin-top:4px; padding:5px 8px; border-radius:7px; background:color-mix(in srgb, var(--c) 78%, transparent); color:var(--ci); border:1px solid color-mix(in srgb, var(--ci) 12%, transparent); font-size:12px; font-weight:700; line-height:1.3;  cursor:grab; user-select:none; -webkit-user-select:none; touch-action:none; word-break:break-word; transition:transform .1s, box-shadow .1s; }
   .pill:hover { transform:translateY(-1px); box-shadow:0 3px 10px rgba(60,30,30,.13); }
-  .pill.dragging { opacity:.3; }
+  .pill.dragging { opacity:.35; }
   .pill .fmt { display:block; font-size:9px; letter-spacing:.07em; text-transform:uppercase; opacity:.8; font-weight:800; }
-  .drag-ghost { position:fixed; z-index:9999; pointer-events:none; max-width:200px; padding:6px 10px; border-radius:9px; background:var(--c); color:var(--ci); font:700 12.5px/1.3 var(--body); box-shadow:0 12px 30px rgba(40,20,20,.28); transform:rotate(2.5deg); }
+  .drag-ghost { position:fixed; z-index:9999; pointer-events:none; max-width:200px; padding:6px 10px; border-radius:9px; background:color-mix(in srgb, var(--c) 55%, transparent); color:var(--ci); border:1px solid color-mix(in srgb, var(--ci) 25%, transparent); backdrop-filter:blur(1.5px); -webkit-backdrop-filter:blur(1.5px); font:700 12.5px/1.3 var(--body); box-shadow:0 10px 24px rgba(40,20,20,.16); transform:rotate(2.5deg); }
 
   .edge { position:absolute; top:0; bottom:12px; width:70px; z-index:40; display:none; align-items:center; justify-content:center; border-radius:var(--r); background:linear-gradient(90deg, rgba(125,74,74,.16), transparent); color:var(--accent); font-weight:700; font-size:12px; writing-mode:vertical-rl; letter-spacing:.06em; }
   .edge.right { right:48px; background:linear-gradient(270deg, rgba(125,74,74,.16), transparent); }
@@ -297,16 +297,16 @@ const SHEET_ID = "1ccXJWkewhmz7a03kX8YXopRA7zSPhZcB3ydm67NaYxM";
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyGX3lPPUAF10CW3VDOTWuUS2UBwFZEsRpW4HRtT0U1zPomHou5pIc2R-O7j3yMBhQy_g/exec";
 const YEAR = 2027;
 
-const CATS = {   // c = fundo (tom pastel), ci = letra (mesma cor, mais escura)
-  MI:{label:"Mulheres inspiradoras", c:"#f5c6c2", ci:"#9b2a22"},
-  CL:{label:"Clube do livro",        c:"#ddd2f7", ci:"#5a3ea8"},
-  ME:{label:"Papo com especialista", c:"#cde0f2", ci:"#22598a"},
-  RE:{label:"Receita",               c:"#f8e6a6", ci:"#7a5a06"},
-  TC:{label:"Treine comigo",         c:"#d2e9cc", ci:"#36693a"},
-  DP:{label:"Depoimento",            c:"#fad4bd", ci:"#9a4a1c"},
-  RW:{label:"Review",                c:"#e8ddd3", ci:"#5f4b3b"},
-  RS:{label:"Respiro",               c:"#f8d2e4", ci:"#973163"},
-  EV:{label:"Evento anual",          c:"#6b343b", ci:"#f6dfe2", bar:"#6b343b"},
+const CATS = {   // c = fundo (pastel clarinho), ci = letra (mesma cor, bem mais escura)
+  MI:{label:"Mulheres inspiradoras", c:"#f6cdc9", ci:"#8a2119"},
+  CL:{label:"Clube do livro",        c:"#e2d8f8", ci:"#4c3196"},
+  ME:{label:"Papo com especialista", c:"#d3e4f4", ci:"#1c4e7a"},
+  RE:{label:"Receita",               c:"#f9e9b0", ci:"#6b4f00"},
+  TC:{label:"Treine comigo",         c:"#dcebc8", ci:"#3e5e16"},
+  DP:{label:"Depoimento",            c:"#fbdac6", ci:"#883d12"},
+  RW:{label:"Review",                c:"#ebe1d8", ci:"#4f3e30"},
+  RS:{label:"Respiro",               c:"#f9d7e7", ci:"#852755"},
+  EV:{label:"Evento anual",          c:"#cbebe7", ci:"#175a54"},
 };
 const FORMATS = ["Reels","Carrossel","Post vídeo","Post foto"];
 const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -322,7 +322,7 @@ const pad = n => String(n).padStart(2, "0");
 const ds = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parseDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], +m[2]-1, +m[3], 12) : null; };
 const catOf = k => CATS[k] || CATS.RS;
-const catVars = k => { const c = catOf(k); return `--c:${c.c};--ci:${c.ci};--bar:${c.bar || c.ci}`; };
+const catVars = k => { const c = catOf(k); return `--c:${c.c};--ci:${c.ci};--bar:color-mix(in srgb, ${c.ci} 55%, ${c.c})`; };
 const fmtDay = d => `${d.getDate()}/${SHORT[d.getMonth()]}`;
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
