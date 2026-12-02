@@ -526,13 +526,18 @@ function buildSheet(m) {
   }
   return sheet;
 }
+// na tela, "MI — texto" aparece como "MI · texto" (a planilha continua igual)
+function showLabel(label) {
+  const m = /^\s*([A-Za-z]{2})\s*[—–-]\s*/.exec(label);
+  return m && CATS[catKey(m[1].toUpperCase())] ? `${catKey(m[1].toUpperCase())} · ${label.slice(m[0].length)}` : label;
+}
 function makePill(ev) {
   const p = document.createElement("div");
   p.className = "pill"; p.dataset.id = ev.id; p.style.cssText = catVars(ev.cat);
-  p.tabIndex = 0; p.setAttribute("role", "button"); p.title = `${ev.cat} · ${ev.label}${ev.fmt ? " · " + ev.fmt : ""}`;
+  p.tabIndex = 0; p.setAttribute("role", "button"); p.title = `${showLabel(ev.label)}${ev.fmt ? " · " + ev.fmt : ""}`;
   if (hiddenCats.has(catKey(ev.cat))) p.hidden = true;
   if (ev.fmt) { const f = document.createElement("span"); f.className = "fmt"; f.textContent = ev.fmt; p.appendChild(f); }
-  p.appendChild(document.createTextNode(ev.label));
+  p.appendChild(document.createTextNode(showLabel(ev.label)));
   p.addEventListener("pointerdown", e => pillDown(e, ev, p));
   p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openCard("edit", ev); } });
   return p;
@@ -604,7 +609,7 @@ function pillMove(e) {
   if (!dragging) {
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) return;
     dragging = press.ev; press.pill.classList.add("dragging"); document.body.classList.add("dragging");
-    ghost = document.createElement("div"); ghost.className = "drag-ghost"; ghost.style.cssText = catVars(dragging.cat); ghost.textContent = dragging.label;
+    ghost = document.createElement("div"); ghost.className = "drag-ghost"; ghost.style.cssText = catVars(dragging.cat); ghost.textContent = showLabel(dragging.label);
     document.body.appendChild(ghost);
     $("#edge-prev").textContent = cur > 0 ? `‹ ${MONTHS[cur-1]}` : ""; $("#edge-next").textContent = cur < 11 ? `${MONTHS[cur+1]} ›` : "";
   }
